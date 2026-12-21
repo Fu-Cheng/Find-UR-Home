@@ -1,0 +1,57 @@
+{
+ "id": "police-moto",
+ "len": 1.7,
+ "w": 0.8,
+ "h": 1.1,
+ "wheel_r": 0.32,
+ "nodes": [
+  "body",
+  "light_r",
+  "light_b",
+  "fork",
+  "wheelF",
+  "wheelR"
+ ],
+ "seat": [
+  0,
+  0.78,
+  -0.3
+ ],
+ "hands": [
+  [
+   -0.3,
+   0.98,
+   0.27
+  ],
+  [
+   0.3,
+   0.98,
+   0.27
+  ]
+ ],
+ "feet": [
+  [
+   -0.2,
+   0.3,
+   -0.02
+  ],
+  [
+   0.2,
+   0.3,
+   -0.02
+  ]
+ ],
+ "fork_pivot": [
+  0,
+  0,
+  0.46
+ ],
+ "light_materials": [
+  "light_r",
+  "light_b"
+ ],
+ "note": "front +Z, origin = ground centre between wheel contacts. seat = rider hip point. wheelF is a child of fork (steer about Y at fork_pivot); both wheels spin about local X.",
+ "name": "警用重機",
+ "name_en": "Police motorcycle (generic)",
+ "unit": 4.0
+}

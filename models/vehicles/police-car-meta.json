@@ -1,0 +1,53 @@
+{
+ "id": "police-car",
+ "len": 3.6,
+ "w": 1.55,
+ "h": 1.2,
+ "wheel_r": 0.3,
+ "nodes": [
+  "body",
+  "light_r",
+  "light_b",
+  "wheel_FL",
+  "wheel_FR",
+  "wheel_RL",
+  "wheel_RR",
+  "text_l",
+  "text_r"
+ ],
+ "wheel_pos": {
+  "FL": [
+   -0.675,
+   0.3,
+   1.15
+  ],
+  "FR": [
+   0.675,
+   0.3,
+   1.15
+  ],
+  "RL": [
+   -0.675,
+   0.3,
+   -1.15
+  ],
+  "RR": [
+   0.675,
+   0.3,
+   -1.15
+  ]
+ },
+ "light_materials": [
+  "light_r",
+  "light_b"
+ ],
+ "seat_driver": [
+  -0.35,
+  0.62,
+  -0.1
+ ],
+ "note": "front +Z, origin = ground centre. Wheels spin about local X (origin on axle). Flash by toggling emissive of materials light_r / light_b.",
+ "name": "警用巡邏車",
+ "name_en": "Police patrol car (generic)",
+ "unit": 4.0
+}
