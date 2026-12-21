@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#140f12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>房價漫遊 · 台北・板橋街景</title>
+<title>Find UR Home · 板橋</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -2522,7 +2522,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;if(typeof ixFrame==='funct
    let ly=(fol?(narrow?.6:1.2):(narrow?-1.5:.2))*CK,ld=(fol?14:20)*CK;if(k>.001&&TOWN.tw){const T=TOWN.tw,c=(Math.atan((T.h-H)/(T.f+D))-Math.atan(H/D))/2-.07,y=H+Math.tan(c)*(D+ld);ly=ly+(y-ly)*k}
    if(fol)tCam.lookAt(p.x+fx*ld,ly,p.z+fz*ld);else if(TOWN.real)tCam.lookAt(p.x,ly,p.z-ld);else tCam.lookAt(p.x,.8,p.z-.5);}
   {const c=document.getElementById('twCompass');if(c){c.style.display=TOWN.real?'':'none';c.firstChild.style.transform='rotate('+(fol?(h-Math.PI):0)+'rad)'}}
-  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&((l.position.x-p.x)*(TOWN.fx||0)+(l.position.z-p.z)*(TOWN.fz==null?-1:TOWN.fz))>-3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
+  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);const LR=l.userData.far?90:46;l.visible=d<LR&&((l.position.x-p.x)*(TOWN.fx||0)+(l.position.z-p.z)*(TOWN.fz==null?-1:TOWN.fz))>-3;l.material.opacity=Math.min(1,(LR-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
   tilesTick(p);todTick();{const W=TOWN.wxW||{};rainTick(dt,p,W);if(W.storm){TOWN.flash=Math.max(0,(TOWN.flash||0)-dt*3);if(Math.random()<dt*.12)TOWN.flash=1;TOWN.hemi.intensity=TOWN.hemiBase+TOWN.flash*1.4}else if(TOWN.flash){TOWN.flash=0;TOWN.hemi.intensity=TOWN.hemiBase}}fadeTick(dt,p);if(typeof fpCam==='function')fpCam(dt);R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
@@ -2858,7 +2858,7 @@ function streetSign(s){const g=new THREE.Group();g.position.set(s.x,0,s.z);const
 function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group(),C={key,G,polys:[],labs:[],mods:[],f0:TOWN.fadeL.length};tScene.add(G);if(D.S)for(const sg of D.S)G.add(streetSign(sg));
   const vm=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad});
   // ground layers: lots, green, water, footpaths, roads
-  const flat=[];for(const P of D.P)flat.push(flatShape(P,.01,'#cfc9b8'));
+  const flat=[];for(const P of D.P)flat.push(flatShape(P,.01,'#e9b98f'));
   for(const g of D.G)flat.push(flatShape(g.p,.02,g.k?'#5fb36b':'#86c96f'));for(const P of D.W)flat.push(flatShape(P,.03,'#5ec4f0'));
   const fp=[],rd=[];for(const r of D.R)ribbon(r.p,r.w,r.f?.04:.05,r.f?'#efe6cf':'#5e6472',r.f?fp:rd);
   const ground=new THREE.Mesh(mergeGeos([...flat,...fp,...rd]),new THREE.MeshLambertMaterial({vertexColors:true}));ground.receiveShadow=true;G.add(ground);
@@ -2866,12 +2866,12 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
   {const dash=[];for(const r of D.R){if(r.f||r.w<4)continue;for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);for(let s=1;s+1<L;s+=3){const t=s/L,e=(s+1.4)/L;ribbon([[a[0]+dx*t,a[1]+dz*t],[a[0]+dx*Math.min(1,e),a[1]+dz*Math.min(1,e)]],.18,.06,'#f4f1e6',dash)}}}
     if(dash.length){const m=new THREE.Mesh(mergeGeos(dash),new THREE.MeshBasicMaterial({vertexColors:true}));G.add(m)}}
   // buildings: extruded footprints, coloured by kind
-  const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#f3d7b6','#efc9a0'],['#c4683f']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
+  const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#ffb070','#ff9f5a'],['#d9532c']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
   const bl=[],gymName='信義運動中心';let gym=null,t101=null;
   for(const b of D.B){if(TOWN.mods.some(m=>m.drop&&m.drop.some(q=>inPoly(b.p,q[0],q[1]))))continue;const md=modFor(b);if(md){md.b=b;C.mods.push(md);md.R=placeMod(md);if(md.walls){const c=Math.cos(md.rot||0),s=Math.sin(md.rot||0),W=(x,z)=>[md.x+x*c+z*s,md.z-x*s+z*c];for(const r of md.walls)C.polys.push([W(r[0],r[1]),W(r[2],r[1]),W(r[2],r[3]),W(r[0],r[3])])}if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);continue}
     if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
-    const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=hMap(b.h);
+    const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=b.lm?hMap(b.h):Math.max(.45,Math.min(1.5,hMap(b.h)*.32));
     const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);
     const c=new THREE.Color(k[0][(rnd()*k[0].length)|0]).offsetHSL(0,0,(rnd()-.5)*.05);bl.push(fadeable(new THREE.Mesh(paint(g,c,new THREE.Color(k[1][(rnd()*k[1].length)|0]).offsetHSL(0,0,(rnd()-.5)*.06)),vm.clone())));
     C.polys.push(P)}
@@ -2915,7 +2915,7 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
     g.textAlign='center';g.textBaseline='middle';g.fillStyle=l.k==='b'?'#ffe08a':'#fff';g.font=(road?'800 50px':'900 56px')+' "Noto Sans TC",sans-serif';g.fillText(l.n,320,l.en?52:50,600);
     if(l.en){g.fillStyle='rgba(255,255,255,.85)';g.font='700 30px "Noto Sans TC",sans-serif';g.fillText(l.en,320,112,600)}
     const t=new THREE.CanvasTexture(c);t.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,sizeAttenuation:false}));const k=(road?.00062:park?.00066:.00078);sp.scale.set(640*k,c.height*k,1);
-    sp.position.set(l.x,road?.8:park?1.6:Math.min(2.6,hMap(l.y))+1.4,l.z);sp.renderOrder=4;G.add(sp);TOWN.labs.push(sp);C.labs.push(sp)}
+    sp.position.set(l.x,road?.8:park?1.6:Math.min(2.6,hMap(l.y))+1.4,l.z);sp.renderOrder=4;sp.userData.far=!road;G.add(sp);TOWN.labs.push(sp);C.labs.push(sp)}
   C.fades=TOWN.fadeL.slice(C.f0);return C}
 function buildRealTown(D){TOWN.real=true;TOWN.labs=[];const [x0,z0,x1,z1]=D.bounds;TOWN.bnd=[x0-6,z0-6,x1+6,z1+6];
   tScene.background=new THREE.Color('#9fdcff');tScene.fog=new THREE.Fog('#bfe6ff',70,230);
@@ -5267,6 +5267,6 @@ window.TF={TOWN,tScene,keys,G,BUILD,MT,tilesNear,tileFetch,townSpawn,posSave,go:
 }
 </script>
 <script src="start.js"></script>
-<script src="prices.js"></script>
+<script src="listings.js"></script>
 </body>
 </html>
