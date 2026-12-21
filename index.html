@@ -521,7 +521,7 @@ function musTick(){if(!AC||!MUS.cur)return;const S=SONGS[MUS.cur],sx=60/S.bpm/4,
   if(MUS.next<now-.1)MUS.next=now+.05;
   while(MUS.next<now+.3){try{musStep(S,MUS.step,MUS.next)}catch(e){}MUS.step++;MUS.next+=sx}}
 // a new screen or a new match picks a song at random
-function music(ctx){if(ctx==='select'||/^fight/.test(ctx||''))ctx='gym';if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=BGM.grp.includes(ctx)?'bgm'+bgmPick(ctx):POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
+function music(ctx){return;if(ctx==='select'||/^fight/.test(ctx||''))ctx='gym';if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=BGM.grp.includes(ctx)?'bgm'+bgmPick(ctx):POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
   const n=MUS.on?MUS.pick:null;if(n===MUS.cur&&MUS.playing===ctx)return;MUS.playing=ctx;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
   const bg=!!n&&n.startsWith('bgm');if(bg)bgmPlay(+n.slice(3));else bgmStop();
   if(n&&!bg&&!MUS.timer)MUS.timer=setInterval(musTick,50);if((!n||bg)&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
@@ -3619,7 +3619,7 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
    How many depends on the area (101, MRT exits, station), the hour (rush hours busy, late night empty)
    and the weather (rain thins the street and opens umbrellas). All of them are drawn with a handful of
    InstancedMeshes (a few draw calls in total), no names, never in the online list, not part of the network. */
-const SIM={on:!/[?&]npc=0/.test(location.search)&&localStorage.getItem('pfNpc')!=='0',list:[],cap:0,M:null,W:new Map(),WS:8,t:0,want:0,hot:null};
+const SIM={on:false,list:[],cap:0,M:null,W:new Map(),WS:8,t:0,want:0,hot:null};
 /* road widths from the map tiles as they load: people keep to the side of wide roads (the pavement), the middle of footpaths */
 {const _bc=buildChunk;buildChunk=function(D,key){try{if(D&&D.R)for(const r of D.R){const p=r.p;for(let k=0;k<p.length-1;k++){const a=p[k],b=p[k+1],S=SIM.WS;for(let cx=Math.floor(Math.min(a[0],b[0])/S);cx<=Math.floor(Math.max(a[0],b[0])/S);cx++)for(let cz=Math.floor(Math.min(a[1],b[1])/S);cz<=Math.floor(Math.max(a[1],b[1])/S);cz++){const q=cx+','+cz;(SIM.W.get(q)||SIM.W.set(q,[]).get(q)).push([a[0],a[1],b[0],b[1],r.w||1,r.f?1:0])}}}}catch(e){}return _bc(D,key)}}
 function simWidth(x,z){const S=SIM.WS,cx=Math.floor(x/S),cz=Math.floor(z/S);let best=null,bd=3;
@@ -3688,7 +3688,7 @@ function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
    with their front door, plus which roadnet edges cars may drive on (tools/police.py). Officers are a few InstancedMeshes (like the townsfolk);
    vehicles are clones of models/vehicles/police-car.json / police-moto.json. Friendly ambience only: no arrests, nothing networked.
    Counts are capped near the player (phones: 6 officers on foot, 3 vehicles) and everything far away is dropped. ?police=0 turns it off. */
-const PO={on:!/[?&]police=0/.test(location.search),D:null,P:null,ce:null,foot:[],veh:[],guard:[],F:null,mod:{},modP:null,t:0,lt:0,cap:null,stT:new Map(),t0:0};
+const PO={on:false,D:null,P:null,ce:null,foot:[],veh:[],guard:[],F:null,mod:{},modP:null,t:0,lt:0,cap:null,stT:new Map(),t0:0};
 function poLoad(){if(PO.P)return PO.P;PO.P=fetch('map/police.json?v='+BUILD).then(r=>r.json()).then(D=>{PO.D=D;const m=new Map();D.CE.forEach((e,i)=>m.set(e,i));PO.ce=m}).catch(e=>{console.warn('police',e);PO.on=false});return PO.P}
 function poModels(){if(PO.modP)return PO.modP;const toon=g=>{g.traverse(o=>{if(o.isMesh){const s=o.material,lit=/light_/.test(s.name||'');o.material=lit?new THREE.MeshBasicMaterial({color:s.color.clone(),name:s.name}):new THREE.MeshToonMaterial({color:s.color.clone(),map:s.map||null,gradientMap:twGrad,name:s.name});o.castShadow=!lit;o.receiveShadow=false}});return g};
   PO.modP=Promise.all(['police-car','police-moto'].map(k=>gl1('models/vehicles/'+k+'.json?v='+BUILD).then(g=>{if(g)PO.mod[k]=toon(g.scene)}))).then(()=>{});return PO.modP}
@@ -4594,7 +4594,7 @@ function drFx(on){let f=$('#drFx');if(!f){f=document.createElement('div');f.id='
 function drSteer(d,lx,lz){const me=TOWN.me.position,w=drWorld(d,lx,lz),ex=w.x-me.x,ez=w.z-me.z,l=Math.hypot(ex,ez);return l<.05?[0,0]:[ex/l,ez/l]}
 /* called by townFrame each frame with the stick direction; returns a direction to use instead, or null to leave you in control */
 function drCtl(dx,dz,dt){drUI();const me=TOWN.me;
-  const h=keys.has('KeyH')||DR.tap,hp=h&&!DR.pH;DR.pH=h;DR.tap=false;
+  const h=false,hp=h&&!DR.pH;DR.pH=h;DR.tap=false;
   for(const[k,r]of DR.peers){if(r.d&&r.d.ph!=='gone')drUpd(r.d,dt,false);if(!TOWN.others.has(k)){if(r.d&&r.d.ph!=='gone')drKill(r.d);DR.peers.delete(k)}}
   for(const m of DR.old)if(m.ph!=='gone')drUpd(m,dt,false);DR.old=DR.old.filter(m=>m.ph!=='gone');
   for(const m of DR.mine)if(m.ph!=='gone')drUpd(m,dt,true);DR.mine=DR.mine.filter(m=>m.ph!=='gone');const d=DR.me;DR.t+=dt;if(!!DR.st!==DR.on){DR.on=!!DR.st;document.body.classList.toggle('drgo',DR.on)}

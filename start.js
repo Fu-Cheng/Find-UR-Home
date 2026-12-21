@@ -27,7 +27,8 @@ const css=document.createElement('style');css.textContent=`
 #bqWhere{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 26px);transform:translateX(140px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font:700 13px "Noto Sans TC",sans-serif;cursor:pointer;min-height:28px}
 body:not(.intown) #bqWhere{display:none}
 html.rot #bqWhere{top:38px}
-#twOut,#townUI .tw-t,#twList,#select,#gate,#login{display:none!important}`;
+#twOut,#twAv,#twHome,#twTime,#twWx,#twMenuB .n,#twMenuB .dot,#twDrawer .tw-on,#townUI .tw-t,#twList,#select,#gate,#login{display:none!important}
+#twDrawer .mg{border-top:0!important;margin-top:0!important;padding-top:0!important}`;
 document.head.appendChild(css);
 
 let lines=null;
