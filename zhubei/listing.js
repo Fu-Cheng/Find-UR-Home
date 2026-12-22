@@ -45,7 +45,7 @@ function parseListing(raw){
     o.floors??=n(/總樓層|地上層?/,/(\d{1,2})/);o.floor=n(/所在樓層|^樓層/,/(\d{1,2}) ?[樓F]/)}
   const r=any(/(\d{1,2})(?:\+\d)? ?房/);o.rooms=r?+r[1]:null;
   const ty=any(/透天|別墅|電梯大樓|住宅大樓|大廈|大樓|華廈|公寓/);o.type=ty?ty[0]:null;
-  const all=L.map(p=>p.text).join('\n'),no=/無車位|車位[: ]*無/.test(all),pk=all.match(/坡道平面|坡道機械|升降平面|升降機械|塔式|一樓平面|平面式?車位|機械式?車位|平面式|機械式/);
+  const all=L.map(p=>p.text).join('\n'),no=/無車位|車位[: ]*無/.test(all),pk=all.match(/坡道平面|坡道機械|升降平面|升降機械|塔式|一樓平面|平面式?車位|機械式?車位|平面式|機械式|車位.{0,4}(?:平面|機械)/);
   o.parking=!no&&!!(pk||o.pkPrice||/含車位|車位[: ]*有/.test(all));o.pkType=pk?/平面/.test(pk[0])?1:2:0;
   const pc=all.match(/(\d) ?個?車位|車位 ?(\d) ?個/);o.pkCount=o.parking?+(pc?.[1]||pc?.[2]||1)||1:0;
   if(o.parking&&o.pkCount===1&&/雙車位|雙平車|雙平面/.test(all))o.pkCount=2;
