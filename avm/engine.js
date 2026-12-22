@@ -43,7 +43,7 @@ function makeEngine({cfg,deals,trees,addr}){
       if(!best||s>best.s)best={k:b.k,s,pgHit:hit};}
     return best;
   }
-  function mid(street){const r=streets.get(street);if(!r)return null;const i=1+3*Math.floor((r.length-1)/6);return {street,no:r[i],near:r[i],x:120.9+r[i+1]/1e5,y:24.7+r[i+2]/1e5,exact:false,far:true};}
+  function mid(street){const r=streets.get(street);if(!r)return null;const i=1+3*Math.floor((r.length-1)/6);return {street,i:(i-1)/3,no:r[i],near:r[i],x:120.9+r[i+1]/1e5,y:24.7+r[i+2]/1e5,exact:false,far:true};}
   function comps(q){
     const a=q.age==null?15:q.age,L=[];
     for(const r of D){
@@ -76,7 +76,11 @@ function makeEngine({cfg,deals,trees,addr}){
     if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&normAddr(r.a).startsWith(door.replace(/號$/,'')));
     return r&&q.kc!==3&&(cfg.mon-r.mon<=12||q.kc===2)?r.ty+cfg.tiq:null;
   }
-  const near2=(d,x,y,a,b)=>dist(x,y,a,b)<=d;
+  let rt=null;
+  function route(l){ // 沿路網的距離。w 走路、d 開車；每個門牌存 10 公尺為單位的距離，有多個目的地時再加上是哪一個
+    const s=rt?.s[l.street];if(!s||l.i==null)return null;const n=rt.to.reduce((v,t)=>v+(t[2]?2:1),0);let j=l.i*n;
+    return rt.to.map(([label,mode,names])=>{const km=s[j++]/100;return {label,mode,km,name:names?names[s[j++]]:null}});
+  }
   const REACH={substation:.3,tower:.15,line:.15,waste:.3,gas:.1,funeral:.2,temple:.1,night:.1,industry:.1};
   function nuisance(x,y){const G={};for(const [c,n,a,b] of ex?.nuis||[]){const k=dist(x,y,a,b);if(k<=REACH[c]&&!(G[c]?.km<=k))G[c]={c,n,km:k,m:(G[c]?.m||0)+1};else if(G[c]&&k<=REACH[c])G[c].m++}return Object.values(G).sort((a,b)=>a.km-b.km);}
   function zone(l){const s=ex?.s[l.street];if(!s||l.i==null)return null;let i=l.i,k=-1;for(let j=0;j<s.length;j+=2){if(i<s[j]){k=s[j+1];break}i-=s[j]}return k<0?null:{li:ex.li[k],el:ex.zone[k][0],jh:ex.zone[k][1]};}
@@ -96,6 +100,6 @@ function makeEngine({cfg,deals,trees,addr}){
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},history,onRoad,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,history,onRoad,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};

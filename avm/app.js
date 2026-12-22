@@ -40,11 +40,12 @@ function calc(){
   <div class="bar"><i style="left:${x(r.lo)}%;width:${x(r.hi)-x(r.lo)}%"></i><span style="left:${x(r.lo)}%">${nf(r.lo)}</span><span style="left:${x(r.hi)}%">${nf(r.hi)}</span>${ask?`<u style="left:${x(ask)}%"></u><b style="left:${Math.min(84,Math.max(16,x(ask)))}%">開價 ${nf(ask)}</b>`:''}${last?`<s style="left:${x(last.t)}%"></s><em style="left:${Math.min(78,Math.max(22,x(last.t)))}%">${ym(last.d)} 成交 ${nf(last.t)}</em>`:''}</div>
   ${unitNote(H,one,last,prior,ask,!!picked||sure)}${far?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
   <dl><div><dt>估計單價（${flat?'不含車位':'含土地'}）</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
-  ${r.near.map(g=>`<div><dt>${esc(g.label)}</dt><dd>${g.name?esc(g.name)+' '+g.km.toFixed(1):g.km.toFixed(1)+' 公里'}</dd></div>`).join('')}</dl><p class="mut" style="margin:10px 0 0">都是直線距離，過河的實際車程會更長。</p>`;
+  ${way(E.route(L))}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>`;
   $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#res [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far},door,one);
-  $('comps').innerHTML=r.comps.map(c=>`<li><b>${esc(c.a)}</b><span class="p">${nf(c.t)} 萬</span><span class="mut">${esc(c.d)}${c.pre?'（預售時簽約）':''}，${c.pg.toFixed(1)} 坪${c.npk?`＋${c.npk} 車位`:''}${c.rm?`，${c.rm} 房`:''}，${c.kc===3?`${c.tf??'?'} 層透天，地 ${c.lnd} 坪`:`${c.fl??'?'}/${c.tf??'?'} 樓`}，${c.dk<.02?'同棟或緊鄰':"距離 "+nf(c.dk*1000/10)*10+' 公尺'}</span><span class="mut" style="text-align:right">${c.u.toFixed(1)} 萬／坪${c.imp?'（車位為推估）':''}<br>換算現在 ${c.now.toFixed(1)}</span></li>`).join('')||'<li>600 公尺內沒有相似成交。</li>';
+  $('comps').innerHTML=r.comps.map(c=>`<li><b>${esc(c.a)}</b><span class="p">${nf(c.t)} 萬</span><span class="mut">${esc(c.d)}${c.pre?'（預售時簽約）':''}，${c.pg.toFixed(1)} 坪${c.npk?`＋${c.npk} 車位`:''}${c.rm?`，${c.rm} 房`:''}，${c.kc===3?`${c.tf??'?'} 層透天，地 ${c.lnd} 坪`:`${c.fl??'?'}/${c.tf??'?'} 樓`}，${c.dk<.02?'同棟或緊鄰':"直線 "+nf(c.dk*1000/10)*10+' 公尺'}</span><span class="mut" style="text-align:right">${c.u.toFixed(1)} 萬／坪${c.imp?'（車位為推估）':''}<br>換算現在 ${c.now.toFixed(1)}</span></li>`).join('')||'<li>600 公尺內沒有相似成交。</li>';
 }
 const ym=d=>`${d.slice(0,4)}/${+d.slice(5,7)}`,tag=d=>(d.pre?'，預售時簽約':'')+(d.sp?'，特殊關係或非一般交易':'')+(d.bad?'，備註寫有非自然身故':'');
+const way=a=>a?a.map(g=>`<div><dt>${esc(g.label)}</dt><dd>${g.km<1?Math.max(10,Math.round(g.km*100)*10)+' 公尺':g.km.toFixed(1)+' 公里'}<small>${g.name?esc(g.name)+'，':''}${g.mode==='d'?'開車路程':`走路約 ${Math.max(1,Math.round(g.km*1000/80))} 分`}</small></dd></div>`).join(''):'<div><dt>到車站和學校的路程</dt><dd><small>載入中…</small></dd></div>';
 function unitNote(H,one,last,prior,ask,sure){
   if(!E.ready.hist)return '<p class="mut">正在找這一戶過去的成交…</p>';
   if(!H.length)return `<p class="mut">沒有找到這一戶過去的成交。這很常見：${A.name} 2025 年以後轉手的房子，約${A.nohist}成在 2012 年 8 月以後沒有更早的成交紀錄。可能是更早以前買的，或是繼承、贈與。也請確認門牌、樓層和權狀坪數有沒有填對。</p>`;
@@ -63,7 +64,7 @@ function context(L,q,door,one){
   let h='<h2>環境、學區和建商</h2>';if(q.far)h+='<p class="mut">還不知道是哪一棟，以下用路段中間的位置查，僅供參考。</p>';
   const z=E.zone(L),N=E.nuisance(L.x,L.y),b=q.far?null:E.builder(L,q);
   h+=row('學區（115 學年度）',z?`<p>${esc(z.li)}</p>${li([school(z.el,'國小'),school(z.jh,'國中')])}<p class="mut">括號是限定的鄰，沒寫就是全里。鄰別請看戶籍或問里辦公處。額滿學校可能改分發，最後以學校公告為準。</p>`:'<p>查不到這個門牌的里別。</p>');
-  h+=row('嫌惡設施',(N.length?li(N.map(g=>`<b>${NUI[g.c]}</b>：${g.n&&g.n!==NUI[g.c]?esc(g.n)+'，':''}約 ${Math.max(10,Math.round(g.km*100)*10)} 公尺${g.m>1&&!['line','industry'].includes(g.c)?`，附近共 ${g.m} 處`:''}`)):'<p>開放地圖上，附近沒有列到的嫌惡設施。</p>')+'<p class="mut">變電所和垃圾場查 300 公尺內，殯葬 200，高壓電 150，其他 100。測試後加進模型沒有變準，影響多半已反映在附近成交價，所以只列出來，沒有另外扣價。開放地圖可能有缺漏。</p>');
+  h+=row('嫌惡設施',(N.length?li(N.map(g=>`<b>${NUI[g.c]}</b>：${g.n&&g.n!==NUI[g.c]?esc(g.n)+'，':''}直線約 ${Math.max(10,Math.round(g.km*100)*10)} 公尺${g.m>1&&!['line','industry'].includes(g.c)?`，附近共 ${g.m} 處`:''}`)):'<p>開放地圖上，附近沒有列到的嫌惡設施。</p>')+'<p class="mut">這裡是直線距離，因為噪音、氣味和觀感跟直線遠近有關。變電所和垃圾場查 300 公尺內，殯葬 200，高壓電 150，其他 100。測試後加進模型沒有變準，影響多半已反映在附近成交價，所以只列出來，沒有另外扣價。開放地圖可能有缺漏。</p>');
   h+=row('凶宅',one?.deals.some(d=>d.bad)?'<p class="warn">這一戶的實價登錄備註寫有非自然身故。估價沒有扣這個因素。</p>':`<p>${one?'這一戶的實價登錄備註沒有寫非自然身故，但':''}沒有政府的凶宅名單可以查，備註也很少會寫。請要求賣方在不動產說明書和契約寫明有沒有發生過非自然身故，也可以到 <a href="https://unluckyhouse.com/" target="_blank" rel="noopener">凶宅網</a> 對照。</p>`);
   if(A.builder){h+=row('建商和營造廠',b?`${b.exact?'':`<p class="mut">依位置、樓高和年份對到 ${esc(b.addr)} 的使用執照，很可能是同一案。</p>`}${li([
     `<b>建商</b>：${b.dev?b.trust?`執照登記在${esc(b.dev)}名下，這是信託或融資的登記人，查不到實際建商。`:`${esc(b.dev)}。${stat(b.devS,'使用執照')}`:'執照登記為個人或沒有資料。'}`,
@@ -123,5 +124,5 @@ const start=d=>{let s=d&&d.addr!=null?d:null;if(!s)try{s=JSON.parse(localStorage
 start();
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town)fill(h);else calc();
-  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('extra.json',E.setExtra);more('hist.json',E.setHist)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
+  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }

@@ -32,3 +32,4 @@
 - 文字辨識：PP-OCRv5 mobile 模型（PaddleOCR，Apache-2.0）和 ONNX Runtime Web 1.24.3（MIT）
 - `data/hist.json`：2012 年 8 月以後的實價登錄成交，用樓層和坪數找同一戶的前次成交
 - `data/extra.json`：學區（新北市、新竹縣 115 學年度公告）、嫌惡設施（Overture Maps／OpenStreetMap）、板橋的使用執照與營造廠等級（新北市政府資料開放平臺）
+- `data/route.json`：每個門牌沿路網到車站、學校（走路）和竹科、交流道、西門（開車）的距離，由 Overture Maps 路網算出
