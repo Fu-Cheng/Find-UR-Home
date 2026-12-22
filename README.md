@@ -23,3 +23,10 @@
 - `data/fac.json`：設施；`data/villages.json`：里界；`data/roads.json`：路名；`data/banqiao.json`：板橋區界；`data/base.json`：備用底圖
 - `tools/fac.py`：從 Overture Maps 產生 `data/fac.json` 的腳本
 - 之前的 3D 版本在 git 歷史裡（commit 5753c37）
+
+## 竹北估價（zhubei/）
+- 網址：https://fu-cheng.github.io/Find-UR-Home/zhubei/
+- 選物件頁的截圖（或貼上文字），在自己的裝置上辨識文字、自動填表並估出合理總價；圖片不會上傳
+- `engine.js`：估價；`listing.js`：把辨識出的文字整理成欄位；`ocr/worker.js`：文字辨識
+- `data/`：由內政部實價登錄訓練的模型、成交和門牌（門牌：Overture Maps）
+- `ocr/`：PP-OCRv5 mobile 模型（PaddleOCR，Apache-2.0）和 ONNX Runtime Web 1.24.3（MIT）
