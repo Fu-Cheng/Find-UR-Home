@@ -2,7 +2,7 @@ import json, pyarrow.parquet as pq, shapely, math, collections
 from shapely.geometry import shape
 bq=shape(json.load(open('/tmp/work/bq.json'))); reg=bq.buffer(0.004)
 d=pq.read_table('/tmp/work/seg.parquet').to_pandas()
-d=d[(d.subtype=='road')&(~d['class'].isin(['motorway','trunk']))]
+d=d[(d.subtype=='road')&(~d['class'].isin(['motorway','trunk','footway','steps','path','cycleway','track','bridleway']))]
 K=math.cos(math.radians(25.01))
 def L(a,b): return math.hypot((a[0]-b[0])*K*111320,(a[1]-b[1])*110574)
 idx={};nodes=[];use=collections.Counter();lines=[]
@@ -60,4 +60,4 @@ print(sorted(cs)[-5:],len(cs))
 big=set(i for i,n in enumerate(cs) if n>=50)
 keepN=[i for i in range(len(N)) if comp[i] in big];m={o:i for i,o in enumerate(keepN)}
 N=[N[i] for i in keepN];Ed=[[m[a],m[b],l] for a,b,l in Ed if a in m and b in m];print('kept',len(N),len(Ed))
-json.dump({'n':[c for xy in N for c in (round((xy[0]-121.4)*1e6),round((xy[1]-24.9)*1e6))],'e':[x for a,b,l in Ed for x in (a,b,round(l))]},open('/tmp/walk/walk.json','w'),separators=(',',':'))
+json.dump({'n':[c for xy in N for c in (round((xy[0]-121.4)*1e6),round((xy[1]-24.9)*1e6))],'e':[x for a,b,l in Ed for x in (a,b,round(l))]},open('/home/user/bqwalk3d/banqiao/map/data/walk.json','w'),separators=(',',':'))

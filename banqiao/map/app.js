@@ -56,7 +56,7 @@ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString
 
 // ---------- map ----------
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
-const map=L.map('map',{zoomControl:false,minZoom:14,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
+const map=L.map('map',{zoomControl:false,minZoom:14,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
 map.attributionControl.setPrefix(false);if(!touch)L.control.zoom({position:'bottomleft'}).addTo(map);
 map.createPane('mask').style.zIndex=350;map.createPane('areas').style.zIndex=360;
 map.attributionControl.addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Overture Maps');
@@ -147,12 +147,12 @@ addEventListener('keyup',e=>{S.keys.delete(e.code);if(e.key==='Shift')S.run=fals
 addEventListener('blur',()=>{S.keys.clear();S.run=false});
 // joystick
 (function(){const st=$('#stick'),kn=st.querySelector('i');let id=null,c=null;
-  st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);const r=st.getBoundingClientRect();c=[r.left+r.width/2,r.top+r.height/2];mv(e);e.preventDefault()});
+  st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch(_){}const r=st.getBoundingClientRect();c=[r.left+r.width/2,r.top+r.height/2];mv(e);e.preventDefault()});
   st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
   const end=e=>{if(e.pointerId!==id)return;id=null;S.joy=[0,0];kn.style.transform=''};
   st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
   function mv(e){let dx=e.clientX-c[0],dy=e.clientY-c[1];const l=Math.hypot(dx,dy),mxl=46;if(l>mxl){dx*=mxl/l;dy*=mxl/l}
-    kn.style.transform=`translate(${dx}px,${dy}px)`;S.joy=[dx/mxl,-dy/mxl];S.run=l>=mxl*.95}
+    kn.style.transform=`translate(${dx}px,${dy}px)`;S.joy=[dx/mxl,-dy/mxl]}
 })();
 // ---------- walking only along the streets ----------
 // You stand on a street edge (S.ea -> S.eb, fraction S.et). Keys and the joystick push you along it; at a corner you take
@@ -167,12 +167,22 @@ function snapMe(ll){ // the closest point on a street
     const ax=(WK.X[q]-ll.lng)*k,ay=(WK.Y[q]-ll.lat)*M_LAT,bx=(WK.X[v]-ll.lng)*k,by=(WK.Y[v]-ll.lat)*M_LAT,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
     let t=l2?-(ax*dx+ay*dy)/l2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(!best||d<best[0])best=[d,q,v,t]}
   if(!best)return false;S.ea=best[1];S.eb=best[2];S.et=best[3];return true}
-function bestTurn(n,vx,vy,not,min){let b=-1,bd=min==null?.3:min;for(let e=WK.off[n];e<WK.off[n+1];e++){const m=WK.to[e];if(m===not)continue;const u=uvec(n,m),d=u[0]*vx+u[1]*vy;if(d>bd){bd=d;b=m}}return b}
 function pushAlong(vx,vy,dist){ // walk dist metres along the streets, steered by (vx,vy)
+  // Keeps going along the street you're on (bends included) unless you clearly push back; at a real crossing it takes
+  // the street that best matches your push, preferring to carry straight on; dead ends stop you.
   let moved=false,guard=0;const E=1e-6;
-  while(dist>E&&guard++<60){
-    if(S.et<=E||S.et>=1-E){const n=S.et<=E?S.ea:S.eb,back=S.et<=E?S.eb:S.ea;let m=bestTurn(n,vx,vy,-1);if(m<0)m=bestTurn(n,vx,vy,back,-.05);if(m<0)break;S.ea=n;S.eb=m;S.et=0}
-    else{const u=uvec(S.ea,S.eb),s=u[0]*vx+u[1]*vy;if(Math.abs(s)<.15)break;if(s<0){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et}}
+  while(dist>E&&guard++<80){
+    if(S.et>=1-E||(S.et<=E&&S.ea!==S.prevA)){
+      const n=S.et>=1-E?S.eb:S.ea,prev=S.et>=1-E?S.ea:S.eb,hu=uvec(prev,n);let best=-1,cnt=0;
+      for(let e=WK.off[n];e<WK.off[n+1];e++){const m=WK.to[e];if(m===prev)continue;cnt++;
+        best=m}
+      let m=-1;
+      if(cnt===1){const u=uvec(n,best);if(u[0]*vx+u[1]*vy>-.35)m=best}        // a bend, not a crossing: follow it
+      else if(cnt>1){let bd=-9;for(let e=WK.off[n];e<WK.off[n+1];e++){const q=WK.to[e];if(q===prev)continue;const u=uvec(n,q),d=u[0]*vx+u[1]*vy,st=hu[0]*u[0]+hu[1]*u[1],sc=d+.45*Math.max(0,st);if(sc>bd&&d>.2){bd=sc;m=q}}}
+      if(m<0){const ub=uvec(n,prev);if(ub[0]*vx+ub[1]*vy>.6)m=prev;else break} // only turn back when you clearly push back
+      S.ea=n;S.eb=m;S.et=0;S.prevA=n}
+    else{const u=uvec(S.ea,S.eb),s=u[0]*vx+u[1]*vy;
+      if(s<-.6){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et;S.prevA=S.ea}}
     const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem),t0=S.et;
     S.et=rem<=dist?1:S.et+st/L0;
     if(!inBanqiao(posOnEdge())){S.et=t0;break}
@@ -186,7 +196,7 @@ function route(q){ // shortest street route from where you stand to node q
   while(H.length){const [d,u]=pop();if(d>Dd[u])continue;if(u===q)break;if(d>15000)break;
     for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<Dd[v]){Dd[v]=nd;P[v]=u;push(nd,v)}}}
   if(Dd[q]===Infinity)return null;const path=[];for(let x=q;x>=0;x=P[x])path.unshift(x);return path}
-function walkTo(ll){if(!WK.ok||S.ea==null)return;S.steer=false;const nn=nearNodes(ll.lat,ll.lng,1,250);if(!nn.length)return;
+function walkTo(ll){if(!WK.ok||S.ea==null)return;const nn=nearNodes(ll.lat,ll.lng,1,250);if(!nn.length)return;
   const p=route(nn[0][0]);if(!p)return;S.path=p;S.follow=true}
 function followPath(dist){let moved=false,guard=0;
   while(S.path&&S.path.length&&dist>1e-6&&guard++<200){const n=S.path[0];
@@ -197,23 +207,23 @@ function followPath(dist){let moved=false,guard=0;
     const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem);S.et+=st/L0;if(S.et>1-1e-6)S.et=1;dist-=st;moved=true;
     const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
   if(S.path&&!S.path.length)S.path=null;return moved}
-map.on('click',e=>{if(!S.me)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}walkTo(e.latlng)});
+let zT=0;map.on('zoomstart zoomend',()=>{zT=performance.now()});
+map.on('click',e=>{if(!S.me)return;if(performance.now()-zT<450)return;if(e.originalEvent&&e.originalEvent.touches&&e.originalEvent.touches.length>1)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}walkTo(e.latlng)});
 map.on('dragstart',()=>{S.follow=false});
 map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w)+'（約 '+Math.max(1,Math.round(w/80))+' 分鐘）':'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
   const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];walkTo(L.latLng(it.lat,it.lng));map.closePopup()}});
 
 let lastT=performance.now();
 (function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(!S.me||!WK.ok||S.ea==null)return;
-  let vx=S.joy[0],vy=S.joy[1];for(const k of S.keys){vx+=KM[k][0];vy+=KM[k][1]}
-  const sp=S.run?110:45; // metres per second on the map
+  let rx=0,ry=0,mag=0;
+  if(S.keys.size){for(const k of S.keys){rx+=KM[k][0];ry+=KM[k][1]}const l=Math.hypot(rx,ry);if(l){rx/=l;ry/=l;mag=1}}
+  else{const l=Math.hypot(S.joy[0],S.joy[1]),dz=.25;if(l>dz){rx=S.joy[0]/l;ry=S.joy[1]/l;mag=Math.min(1,(l-dz)/(.9-dz))}}
+  // smooth the push direction a little so a wobbling thumb doesn't flip streets
+  const a2=Math.min(1,dt*12);S.ix=(S.ix||0)+(rx-(S.ix||0))*a2;S.iy=(S.iy||0)+(ry-(S.iy||0))*a2;
   let moved=false;
-  if(vx||vy){const l=Math.hypot(vx,vy);vx/=l;vy/=l;const d=sp*Math.min(1,l)*dt;
-    if(S.steer&&S.path&&S.path.length){moved=followPath(d);if(!S.path)S.steer=false}
-    else{S.path=null;S.steer=false;moved=pushAlong(vx,vy,d);
-      if(!moved){ // dead end or no street that way: take the street route toward a point ahead of you
-        const k=Math.cos(S.me.lat*Math.PI/180)*111320,ah=L.latLng(S.me.lat+vy*60/M_LAT,S.me.lng+vx*60/k),nn=nearNodes(ah.lat,ah.lng,1,80);
-        if(nn.length){const p=route(nn[0][0]);if(p&&p.length>1){S.path=p;S.steer=true;moved=followPath(d)}}}}}
-  else{if(S.steer){S.path=null;S.steer=false}if(S.path)moved=followPath((S.path.length>12?110:60)*dt)}
+  if(mag>0){S.path=null;const l=Math.hypot(S.ix,S.iy)||1,sp=S.keys.size?(S.run?80:35):10+28*mag*mag;
+    moved=pushAlong(S.ix/l,S.iy/l,sp*dt)}
+  else{S.ix=S.iy=0;if(S.path)moved=followPath((S.path.length>12?90:50)*dt)}
   if(!moved&&S.mvT&&performance.now()-S.mvT>200){S.mvT=0;const m=meM&&meM.getElement();if(m)m.querySelector('.me').classList.remove('walk')}
   if(moved){S.mvT=performance.now();placeMe(posOnEdge());S.follow=true;map.panTo(S.me,{animate:false});
     if(!S.last||dist(S.last,S.me)>8)update()}
@@ -357,5 +367,5 @@ function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)re
   const h=homes.find(x=>x.id===id);if(!h)return false;$('#pick').hidden=true;S.follow=false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>h._m.openPopup(),50);return true}
 addEventListener('hashchange',()=>{drawHomes();openHomeFromHash()});
 const fromHash=openHomeFromHash();
-window.FUH={map,S,D,WK,goTo,update,drawHomes,pushAlong,uvec,bestTurn};
+window.FUH={map,S,D,WK,goTo,update,drawHomes,pushAlong,uvec};
 })();
