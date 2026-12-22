@@ -353,7 +353,7 @@ function readHomes(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');retu
 function writeHomes(a){try{localStorage.setItem(HK,JSON.stringify(a))}catch(e){}}  // an empty list stays as [], never removed
 function homePopup(h){const gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*100):null;
   return `<div class="hp"><b>${esc(h.name||h.addr||'查過的物件')}</b>${h.approx?' <span class="ap">約略位置</span>':''}<br>`+
-  `<span class="mu">${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join(' · '))}</span>`+
+  `<span class="mu">${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':'',homeAge(h)].filter(Boolean).join(' · '))}</span>`+
   `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b></div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
   (gap!=null?`<div class="gap ${gap>0?'hi':'lo'}">開價${gap>0?'比估價高 ':'比估價低 '}${Math.abs(gap)}%</div>`:'')+
   `<span class="mu">${h.t?esc(new Date(h.t).toLocaleDateString('zh-TW'))+' 估價':''}</span>`+
@@ -367,6 +367,8 @@ function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i
 $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.some(x=>x.id===undo.h.id))all.splice(Math.min(undo.i,all.length),0,undo.h);writeHomes(all);
   $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
 function selectHome(h){h._m.openPopup()}
+// 屋齡：估價頁存的表單裡有；預售屋顯示「預售」
+const homeAge=h=>{const f=h.form||{};if(f.pre===true||f.pre==='true'||h.pre)return'預售';const a=h.age??f.age;return a===''||a==null||!isFinite(+a)?'':'屋齡 '+(+(+a).toFixed(1))+' 年'};
 const homeSort=(a,b)=>(a.pos??-1)-(b.pos??-1)||(a.t<b.t?1:a.t>b.t?-1:0); // same rule as the estimator: unsorted (newest first), then pos
 function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng)).sort(homeSort);homeL.clearLayers();
   for(const h of homes){const sel=false;
@@ -412,7 +414,7 @@ function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});retur
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})();
 function drawMenu(){const ol=$('#hmenu ol');
   ol.innerHTML=homes.length?homes.map((h,i)=>`<li data-id="${esc(h.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(h.name||h.addr||'查過的物件')}</b>`+
-    `<small>${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join(' · '))}</small>`+
+    `<small>${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':'',homeAge(h)].filter(Boolean).join(' · '))}</small>`+
     (h.note?`<small class="nt">✎ ${esc(h.note)}</small>`:'')+`</span><span class="v">${h.vote===1?'👍':h.vote===-1?'👎':''}<b>${h.est?wan(h.est):''}</b>${h.price?`<small>開 ${wan(h.price)}</small>`:''}</span><span class="dg" aria-label="拖曳排序">⠿</span></li>`).join('')
     :'<li class="none">這一區還沒有記錄。在估價頁估過的房子會出現在這裡。</li>'}
 function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)return false;let id;try{id=decodeURIComponent(m[1])}catch(e){return false}
