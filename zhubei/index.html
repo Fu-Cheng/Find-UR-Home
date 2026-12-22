@@ -7,10 +7,11 @@
 <link rel="stylesheet" href="../avm/style.css"></head><body>
 <header><nav aria-label="選地區"><a href="../zhubei/" aria-current=page>竹北</a><a href="../banqiao/">板橋</a></nav><h1>竹北合理房價估算</h1><p class="mut">放上信義物件的截圖，自動填好表格並估價。截圖只在你的裝置上辨識，不會上傳。估價模型用竹北 2023 年以來的實價登錄訓練。</p></header>
 <main>
+<section id="rev" hidden><h2>核對截圖讀到的資料</h2><p class="mut">右邊是從截圖剪下來的片段，對照一下，錯了直接改。紅線的欄位要你看過才會估價。</p><div id="rows"></div><div class="bot"><p id="revsum" aria-live="polite"></p><button id="go" type="button" class="go"></button><button id="drop" type="button">不用這次的截圖</button></div></section>
 <div class="col">
 <section id="imp"><h2>放上信義物件，自動填好</h2>
 <label class="up" for="shot">選擇截圖<input id="shot" type="file" accept="image/*" multiple></label>
-<p class="mut">在信義的物件頁截 1 到 3 張，要拍到總價、地址、坪數、屋齡和樓層。</p>
+<p class="mut">在信義的物件頁截 1 到 3 張，要拍到總價、地址、坪數、屋齡和樓層。加上「坪數細項」那一頁，可以幫你核對數字。讀完會先讓你核對，再估價。</p>
 <label for="txt">或貼上物件頁的文字</label><textarea id="txt" rows="3" placeholder="在物件頁全選、拷貝，貼到這裡"></textarea>
 <button id="read" type="button" class="go">讀取文字並填表</button>
 <div id="ist" role="status"></div><progress id="prog" max="1" value="0" hidden></progress></section>
@@ -30,6 +31,7 @@
 <div class="pk"><label for="pp">車位總價（萬）</label><input id="pp" type="number" inputmode="decimal" min="0" placeholder="自動"></div>
 <div><label for="ask">開價，含車位（萬）</label><input id="ask" type="number" inputmode="decimal" min="0" placeholder="沒有可留空" value="2680"></div>
 <label class="ck"><input id="mez" type="checkbox">有夾層</label>
+<label class="ck"><input id="pre" type="checkbox">預售屋</label>
 <label class="ck" id="roofw" hidden><input id="roof" type="checkbox">有頂樓加蓋</label>
 <button id="reset" type="button" class="w">清空，輸入我的物件</button>
 </form><p class="mut" style="margin-top:12px" id="eg">目前填的是示範條件，開價是假設的。</p></section>
@@ -47,5 +49,5 @@
 <button id="dock" type="button" hidden><span>合理總價</span><strong id="dk"></strong></button>
 <script src="../avm/engine.js"></script>
 <script src="../avm/listing.js"></script>
-<script>window.AREA={"name": "竹北", "town": "竹北市", "key": "zhubei-avm", "nohist": "三到四", "builder": false, "thin": 14, "roof": false, "acc": [["電梯大樓", 4.5, 254], ["華廈", 5.9, 61], ["透天厝", 11.3, 28]], "warn": {"2": "訓練資料裡的竹北公寓只有幾十筆，結果只能粗略參考。"}, "others": {"板橋區": "../banqiao/"}}</script>
+<script>window.AREA={"name": "竹北", "town": "竹北市", "key": "zhubei-avm", "pre": "這是預售屋。模型主要學中古屋成交，只能粗估：用竹北近期的預售成交測試，誤差約 20%，而且多半估得太低。請以附近建案的成交單價為主。", "nohist": "三到四", "builder": false, "thin": 14, "roof": false, "acc": [["電梯大樓", 4.5, 254], ["華廈", 5.9, 61], ["透天厝", 11.3, 28]], "warn": {"2": "訓練資料裡的竹北公寓只有幾十筆，結果只能粗略參考。"}, "others": {"板橋區": "../banqiao/"}}</script>
 <script src="../avm/app.js"></script></body></html>

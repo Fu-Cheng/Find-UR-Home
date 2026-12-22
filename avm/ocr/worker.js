@@ -52,9 +52,13 @@ async function recog(im,b,{rec,chars}){
 }
 onmessage=async({data:{images,warm}})=>{
   try{const m=await init();if(warm)return postMessage({warm:true});
-    const items=[];
-    for(let k=0;k<images.length;k++){const im=images[k],B=await detect(im,m.det);
-      for(let i=0;i<B.length;i++){const r=await recog(im,B[i],m);if(r.text&&r.conf>.5)items.push({...B[i],page:k,W:im.width,...r});if(i%4===0)postMessage({read:(k+i/B.length)/images.length})}}
+    const items=[];let page=-1,top=[];
+    for(let k=0;k<images.length;k++){const im=images[k];if(im.first){page++;top=[]}
+      // 長截圖會切段：貼著切口的字可能只剩半個，丟掉；重疊的部分只留一次
+      const B=(await detect(im,m.det)).filter(b=>(im.first||b.y>6)&&(im.last||b.y+b.h<im.height-6)).filter(b=>!top.some(t=>Math.abs(t.y-(b.y+im.top))<t.h*.5&&Math.abs(t.x-b.x)<t.h));
+      for(let i=0;i<B.length;i++){const b=B[i];let r=await recog(im,b,m);
+        if(r.conf<.93){const p=b.h*.12,b2={x:Math.max(0,b.x-p),y:Math.max(0,b.y-p),w:b.w+2*p,h:b.h+2*p},b3={x:b.x+p*.5,y:b.y+p*.6,w:b.w-p,h:b.h-p*1.2};for(const c of [b2,b3]){const q=await recog(im,c,m);if(q.conf>r.conf)r=q}}
+        if(r.text&&r.conf>.5){const o={...b,y:b.y+im.top,page,W:im.width,...r};items.push(o);top.push(o)}if(i%4===0)postMessage({read:(k+i/B.length)/images.length})}}
     postMessage({items});
   }catch(e){postMessage({error:String(e?.message||e)})}
 };

@@ -99,6 +99,9 @@ function makeEngine({cfg,deals,trees,addr}){
       const id=CM.get(d)?.[0]||d;if((seen[id]=(seen[id]||0)+1)>2)continue;out.push({...r,dk:o.dk,yrs:g,now:Math.exp(r.ty+cfg.tiq)});if(out.length===5)break;}
     return out;
   }
+  let pres=[]; // 預售建案，L 每列：主坪數、車位數、總價、簽約日、樓層、總坪數、車位價
+  const isMe=(g,q)=>!!q.street&&g.tf===q.tf&&g.at.startsWith(q.street);
+  const presales=(x,y,q)=>pres.map(g=>({...g,km:dist(x,y,g.x,g.y),near:[...g.L].sort((a,b)=>Math.abs(a[0]-q.pg)-Math.abs(b[0]-q.pg))[0],me:isMe(g,q),unit:isMe(g,q)?g.L.filter(r=>r[4]===q.fl&&Math.abs(r[5]-q.area)<=.03):[]})).filter(g=>g.me||(g.km<=1.5&&g.last>='2024-04-01')).sort((a,b)=>b.me-a.me||a.km-b.km).slice(0,8);
   let rt=null;
   function route(l){ // 沿路網的距離。w 走路、d 開車；每個門牌存 10 公尺為單位的距離，有多個目的地時再加上是哪一個
     const s=rt?.s[l.street];if(!s||l.i==null)return null;const n=rt.to.reduce((v,t)=>v+(t[2]?2:1),0);let j=l.i*n;
@@ -115,7 +118,7 @@ function makeEngine({cfg,deals,trees,addr}){
   // q: x,y,kc,pg(不含車位坪數),fl,tf,age,rm,npk,mez,com,lnd,ppe(車位總價),prior(同一戶前次成交換算現在的單價對數)
   function estimate(q){
     const c=comps(q),near=cfg.geo.map(g=>{const b=nearest(g.p,q.x,q.y);return {k:g.k,label:g.n,name:Object.keys(g.p).length>1&&!g.anon?b.n:null,km:b.km}});
-    const f={x:q.x,y:q.y,mon:cfg.mon,pg:q.pg,fl:q.fl,tf:q.tf,flr:q.fl&&q.tf?q.fl/q.tf:null,kc:q.kc,age:q.age,rm:q.rm||null,npk:q.npk,mez:q.mez?1:0,com:q.com?1:0,roof:q.roof?1:0,lp:q.kc===3?q.lnd:null,pre:0,...(cfg.nocu?.includes(q.kc)?{cu:null,cw:null,c1:null}:{cu:c.cu,cw:c.cw,c1:c.c1})};
+    const f={x:q.x,y:q.y,mon:cfg.mon,pg:q.pg,fl:q.fl,tf:q.tf,flr:q.fl&&q.tf?q.fl/q.tf:null,kc:q.kc,age:q.pre?-1:q.age,rm:q.rm||null,npk:q.npk,mez:q.mez?1:0,com:q.com?1:0,roof:q.roof?1:0,lp:q.kc===3?q.lnd:null,pre:q.pre?1:0,...(cfg.nocu?.includes(q.kc)?{cu:null,cw:null,c1:null}:{cu:c.cu,cw:c.cw,c1:c.c1})};
     for(const g of near)f[g.k]=g.km;
     const v=cfg.fn.map(k=>f[k]);let m=run(.5,v),lo=run(.1,v),hi=run(.9,v);const Q=cfg.q[q.kc===0?0:q.kc===3?2:1];
     if(q.prior!=null){const s=.5*(q.prior-m);m+=s;lo+=s;hi+=s;}
@@ -123,6 +126,6 @@ function makeEngine({cfg,deals,trees,addr}){
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,near5:c.list,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,presales,setPre:d=>{pres=d},history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};
