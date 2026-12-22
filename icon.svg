@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#17607a"/><g transform="rotate(9 256 270)"><path d="M256 150C216 92 236 34 292 22" fill="none" stroke="#ffc94d" stroke-width="20" stroke-linecap="round"/><path d="M108 236h296v186a28 28 0 0 1-28 28H136a28 28 0 0 1-28-28z" fill="#fff"/><path d="M232 82a36 36 0 0 1 48 0l150 132a24 24 0 0 1-16 42H98a24 24 0 0 1-16-42z" fill="#f0442e"/><circle cx="256" cy="158" r="25" fill="#17607a"/><path d="M256 150C246 135 240 119 239 102" fill="none" stroke="#ffc94d" stroke-width="20" stroke-linecap="round"/><path d="M304 316c-8-17-25-25-48-25-29 0-48 13-48 33 0 47 98 20 98 66 0 21-20 34-50 34-26 0-45-10-53-29M256 272v172" fill="none" stroke="#17607a" stroke-width="25" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#17607a"/>
+  <circle cx="256" cy="256" r="230" fill="#1d6f8a"/>
+  <!-- 掛繩 -->
+  <path d="M256 96C232 64 244 34 278 28" fill="none" stroke="#ffc94d" stroke-width="18" stroke-linecap="round"/>
+  <!-- 房子：紅屋頂，屋身是凹凹的黑臉，耳朵從屋頂後面冒出來 -->
+  <path d="M118 230 116 96c0-14 14-20 24-12l92 80z" fill="#17191d"/><path d="M140 200 140 116l56 50z" fill="#5a3a40"/>
+  <path d="M394 230 396 96c0-14-14-20-24-12l-92 80z" fill="#17191d"/><path d="M372 200 372 116l-56 50z" fill="#5a3a40"/>
+  <path d="M228 98a40 40 0 0 1 56 0l140 128c16 15 6 42-16 42H104c-22 0-32-27-16-42z" fill="#f0442e"/>
+  <circle cx="256" cy="150" r="20" fill="#17607a"/>
+  <path d="M126 252h260v162a32 32 0 0 1-32 32H158a32 32 0 0 1-32-32z" fill="#17191d"/>
+  <!-- 右嘴角的白、額頭一點白 -->
+  <path d="M268 372c20-20 62-24 96-10 6 30-6 58-34 72-22 10-52 12-74 10 10-18 14-44 12-72z" fill="#fbfaf6"/>
+  <path d="M242 268c6-12 22-14 28-4 4 10-4 22-14 24-10-3-16-10-14-20z" fill="#e9e6df"/>
+  <!-- 綠眼睛 -->
+  <path d="M160 326c16-20 52-20 68 0-16 20-52 20-68 0z" fill="#b5cf7f"/>
+  <path d="M284 326c16-20 52-20 68 0-16 20-52 20-68 0z" fill="#b5cf7f"/>
+  <ellipse cx="194" cy="326" rx="6" ry="16" fill="#0d0f12"/>
+  <ellipse cx="318" cy="326" rx="6" ry="16" fill="#0d0f12"/>
+  <path d="M156 318c20-14 50-14 74-4M282 314c24-10 54-10 74 4" stroke="#0d0f12" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M242 376h28l-14 15z" fill="#3a2a2e"/>
+  <!-- $ 鬍鬚 -->
+  <g stroke="#fbfaf6" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M206 392l-62-8M206 404l-60 10"/></g>
+  <g stroke="#9aa0a6" stroke-width="5" stroke-linecap="round"><path d="M306 392l62-8M306 404l60 10"/></g>
+</svg>

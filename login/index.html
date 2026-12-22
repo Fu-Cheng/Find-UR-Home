@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>登入｜Find UR Home</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#17607a">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#17607a,#0e3846);--sea2:light-dark(#0f4c62,#08222c);--sand:light-dark(#f3efe4,#14252c);--card:light-dark(#fffdf8,#1a2c33);--ink:light-dark(#14262d,#eef4f5);--mut:light-dark(#5a6b72,#a3b6bd);--line:light-dark(#dcd6c6,#33464f);--red:light-dark(#d9341f,#ff6a52);--sun:#ffc94d;--ok:light-dark(#1d7a4d,#5fd39b)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:16px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--sea);min-height:100dvh;display:grid;grid-template-rows:auto 1fr;-webkit-font-smoothing:antialiased}
+.hero{position:relative;overflow:hidden;padding:calc(40px + env(safe-area-inset-top)) 24px 150px;color:#fff;text-align:center;background:radial-gradient(120% 90% at 50% 0%,#2a7f98 0%,var(--sea) 55%,var(--sea2) 100%)}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:#ffffff0d}
+.hero:before{width:420px;height:420px;left:-180px;top:-120px}.hero:after{width:300px;height:300px;right:-120px;bottom:-60px}
+.tag{display:block;width:84px;height:84px;border-radius:22px;margin:0 auto 18px;filter:drop-shadow(0 12px 18px #0004);animation:sway 5s ease-in-out infinite;transform-origin:50% 8%}
+@keyframes sway{50%{transform:rotate(-5deg)}}
+@media (prefers-reduced-motion:reduce){.tag{animation:none}}
+h1{margin:0;font-size:30px;letter-spacing:.06em;font-weight:700}
+h1 b{color:var(--sun)}
+.hero p{margin:8px 0 0;opacity:.85;font-size:15px;letter-spacing:.04em}
+main{background:var(--sand);padding:0 18px calc(40px + env(safe-area-inset-bottom))}
+.cat{display:block;width:190px;height:auto;margin:-150px auto 0;position:relative;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 8px #0003)}
+.card{position:relative;z-index:1;max-width:420px;margin:-26px auto 0;background:var(--card);border-radius:24px;padding:10px 22px 26px;box-shadow:0 24px 50px -20px #0b2a3666,0 2px 6px #0b2a361a}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:light-dark(#efe9da,#122228);border-radius:14px;padding:4px;margin:12px 0 22px;position:relative}
+.tabs button{position:relative;z-index:1;border:0;background:none;font:inherit;font-weight:600;color:var(--mut);padding:10px 0;border-radius:11px;cursor:pointer;transition:color .2s}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:11px;background:var(--card);box-shadow:0 2px 6px #0002;transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+.tabs.reg i{transform:translateX(calc(100% + 4px))}
+.free{position:absolute;top:-11px;right:14px;z-index:3;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:.08em;box-shadow:0 4px 10px #d9341f55}
+label{display:block;margin:0 0 14px}
+label span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px;letter-spacing:.04em}
+input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:light-dark(#fff,#0f1f25);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:var(--sea);box-shadow:0 0 0 4px light-dark(#17607a22,#5fb3cc33)}
+input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 4px #d9341f22}
+.pw{position:relative}.pw input{padding-right:58px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:8px 10px;cursor:pointer}
+.err{min-height:22px;margin:-4px 0 10px;color:var(--red);font-size:14px}
+.go{width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:700;letter-spacing:.12em;color:#fff;background:linear-gradient(180deg,#f0442e,var(--red));box-shadow:0 10px 20px -8px #d9341f99;cursor:pointer;transition:transform .1s,filter .15s}
+.go:active{transform:translateY(1px) scale(.99)}.go:disabled{filter:grayscale(.4) opacity(.7);cursor:wait}
+.reg-only{display:none}.reg .reg-only{display:block}
+.note{margin:18px 0 0;text-align:center;font-size:13px;color:var(--mut)}
+.note a{color:var(--sea);font-weight:600;text-decoration:none}
+:root:has(.tabs.reg) .note .to-reg,:root:not(:has(.tabs.reg)) .note .to-log{display:none}
+.perks{max-width:420px;margin:26px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:13px;color:var(--mut)}
+.perks b{display:block;font-size:22px;margin-bottom:4px}
+.done{text-align:center;padding:24px 0 8px}.done b{display:block;font-size:44px}.done p{margin:6px 0 0;color:var(--mut)}
+.off{max-width:420px;margin:16px auto 0;padding:14px 16px;border-radius:14px;background:light-dark(#fff3d6,#3a3015);color:light-dark(#6b4d00,#ffd98a);font-size:14px;display:none}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img class="tag" src="../icon.svg" alt="" width="92" height="92">
+  <h1>Find <b>UR</b> Home</h1>
+  <p>看清楚每一間房子的合理價格</p>
+</header>
+<main>
+  <img class="cat" src="../img/aoao-peek.svg" alt="凹凹" width="260" height="230">
+  <form class="card" id="f" novalidate>
+    <span class="free">免費註冊</span>
+    <div class="tabs" role="tablist" id="tabs"><i></i>
+      <button type="button" role="tab" aria-selected="true" data-m="login">登入</button>
+      <button type="button" role="tab" aria-selected="false" data-m="reg">免費註冊</button>
+    </div>
+    <div id="fields">
+      <label><span id="uLab">名稱或手機</span><input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label class="reg-only"><span>手機號碼</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912 345 678"></label>
+      <label><span>密碼</span><div class="pw"><input name="password" type="password" autocomplete="current-password" required><button type="button" id="eye">顯示</button></div></label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="go" id="go">登入</button>
+      <p class="note"><span class="to-reg">還沒有帳號？<a href="#reg">免費註冊</a>，只要 30 秒</span><span class="to-log">已經有帳號了？<a href="#login">直接登入</a></span></p>
+    </div>
+  </form>
+  <p class="off" id="off">登入只在你自己電腦上的 Find UR Home 伺服器能用，這個公開網址還不能登入。</p>
+  <div class="perks"><div><b>🏠</b>記錄看過的房子</div><div><b>🗺</b>地圖上一次看全部</div><div><b>📱</b>換手機也找得到</div></div>
+</main>
+<script>
+(function(){
+const f=document.getElementById('f'),tabs=document.getElementById('tabs'),err=document.getElementById('err'),go=document.getElementById('go'),pw=f.password;
+const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'/';return n.startsWith('/')&&!n.startsWith('//')?n:'/'})();
+let mode='login';
+function setMode(m){mode=m;tabs.classList.toggle('reg',m==='reg');f.classList.toggle('reg',m==='reg');tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
+  go.textContent=m==='reg'?'免費註冊':'登入';document.getElementById('uLab').textContent=m==='reg'?'名稱':'名稱或手機';
+  f.username.autocomplete=m==='reg'?'nickname':'username';pw.autocomplete=m==='reg'?'new-password':'current-password';pw.placeholder=m==='reg'?'至少 6 個字':'';
+  err.textContent='';f.querySelectorAll('input').forEach(i=>i.removeAttribute('aria-invalid'))}
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+document.querySelector('.note').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();setMode(a.hash==='#reg'?'reg':'login');f.username.focus()}};
+if(location.hash==='#reg')setMode('reg');
+document.getElementById('eye').onclick=e=>{const s=pw.type==='password';pw.type=s?'text':'password';e.target.textContent=s?'隱藏':'顯示'};
+function bad(field,msg){err.textContent=msg;f.querySelectorAll('input').forEach(i=>i.toggleAttribute('aria-invalid',i.name===field));if(field&&f[field]){f[field].setAttribute('aria-invalid','true');f[field].focus()}}
+f.onsubmit=async e=>{e.preventDefault();
+  const d={username:f.username.value.trim(),password:pw.value};if(mode==='reg')d.phone=f.phone.value;
+  if(!d.username)return bad('username',mode==='reg'?'請輸入名稱':'請輸入名稱或手機');
+  if(mode==='reg'&&!/^09\d{8}$/.test(d.phone.replace(/\D/g,'').replace(/^8869/,'09')))return bad('phone','請輸入手機號碼，例如 0912345678');
+  if(!d.password)return bad('password','請輸入密碼');
+  if(mode==='reg'&&d.password.length<6)return bad('password','密碼至少 6 個字');
+  go.disabled=true;go.textContent='請稍等…';
+  try{const r=await fetch('/api/'+(mode==='reg'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),credentials:'same-origin'});
+    let j={};try{j=await r.json()}catch{throw new Error('off')}
+    if(!j.ok)return bad(j.field,j.msg||'沒有成功，請再試一次');
+    f.innerHTML='<div class="done"><b>🎉</b><h2>'+(mode==='reg'?'註冊好了':'歡迎回來')+'</h2><p>正在帶你進去…</p></div>';setTimeout(()=>location.replace(next),700)}
+  catch(x){document.getElementById('off').style.display='block';err.textContent='連不到伺服器'}
+  finally{if(go.isConnected){go.disabled=false;go.textContent=mode==='reg'?'免費註冊':'登入'}}};
+fetch('/api/me',{credentials:'same-origin'}).then(r=>{if(r.status===200)location.replace(next);else if(r.status!==401)throw 0}).catch(()=>{document.getElementById('off').style.display='block'});
+})();
+</script>
+</body>
+</html>
