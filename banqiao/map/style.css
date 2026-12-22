@@ -82,10 +82,10 @@ body.touch #stick{display:block}
   #chips{max-width:calc(100vw - 24px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
   #chips .sep{display:none}
   #chips button{flex:none}
-  #sheet{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:62vh;padding:6px 14px calc(env(safe-area-inset-bottom) + 10px);transition:transform .2s}
-  #sheet.peek{transform:translateY(calc(100% - 156px - env(safe-area-inset-bottom)))}
+  #sheet{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:18px 18px 0 0;height:156px;max-height:none;padding:0 14px calc(env(safe-area-inset-bottom) + 10px);transition:height .22s ease}
   #sheet.peek{overflow:hidden}
-  #grab{display:block;border:0;background:none;width:100%;height:20px;padding:0}
+  #grab{display:block;position:sticky;top:0;z-index:2;border:0;background:var(--card);width:calc(100% + 28px);margin:0 -14px;height:26px;padding:0;touch-action:none;cursor:grab}
+  #sheet .loc,#sheet .sum,#sheet .rad{touch-action:pan-x}
   #grab i{display:block;margin:0 auto;width:44px;height:5px;border-radius:3px;background:#d0d4dc}
   .loc{display:flex;align-items:baseline;gap:8px}.loc b{font-size:19px}
   .rad{margin:6px 0}

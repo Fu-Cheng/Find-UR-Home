@@ -295,9 +295,35 @@ document.querySelectorAll('.rad button').forEach(b=>{b.setAttribute('aria-presse
   document.querySelectorAll('.rad button').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('fuhR',S.R)}catch(e){}if(S.me)placeMe(S.me);update(true)}});
 
 // bottom sheet on phones
-const sheet=$('#sheet');const peek=v=>{sheet.classList.toggle('peek',v);document.body.classList.toggle('open',!v)};if(touch||innerWidth<=760)peek(true);
-$('#grab').onclick=()=>peek(!sheet.classList.contains('peek'));
-sheet.querySelector('.loc').onclick=()=>{if(innerWidth<=760)peek(!sheet.classList.contains('peek'))};
+// Bottom sheet on phones: three heights (peek, half, full). Drag the handle or the header up/down, or tap the handle.
+const sheet=$('#sheet');const mobile=()=>innerWidth<=760;
+const sabP=document.createElement('div');sabP.style.cssText='position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';document.body.appendChild(sabP);
+const safeB=()=>parseFloat(getComputedStyle(sabP).paddingBottom)||0;
+const sheetH=()=>{const top=$('#top').getBoundingClientRect().bottom;return[156+safeB(),Math.round(innerHeight*.55),Math.round(innerHeight-top-10)]};
+let shIdx=0;
+function setSheet(i,anim){if(!mobile()){sheet.style.height='';sheet.classList.remove('peek');return}
+  shIdx=Math.max(0,Math.min(2,i));const h=sheetH()[shIdx];sheet.style.transition=anim===false?'none':'';sheet.style.height=h+'px';
+  sheet.classList.toggle('peek',shIdx===0);document.body.classList.toggle('open',shIdx>0);L.Popup.prototype.options.autoPanPaddingBottomRight=L.point(10,h+14);if(shIdx===0)sheet.scrollTop=0}
+const peek=v=>setSheet(v?0:1);
+if(mobile())setSheet(0,false);
+addEventListener('resize',()=>{placeChips();setSheet(shIdx,false)});
+$('#grab').onclick=()=>setSheet(shIdx===0?1:shIdx===1?2:0);
+(function(){let y0=null,h0=0,moved=false,id=null,noClick=0;
+  sheet.addEventListener('click',ev=>{if(performance.now()<noClick){ev.stopPropagation();ev.preventDefault()}},true);
+  const start=e=>{if(!mobile())return;if(!e.target.closest('#grab')&&(sheet.scrollTop>0||!e.target.closest('.loc,.sum,.rad')))return;
+    y0=e.clientY;h0=sheet.getBoundingClientRect().height;moved=false;id=e.pointerId};
+  sheet.addEventListener('pointerdown',start);
+  sheet.addEventListener('pointermove',e=>{if(y0==null||e.pointerId!==id)return;const dy=e.clientY-y0;if(!moved&&Math.abs(dy)<6)return;
+    if(!moved){moved=true;try{sheet.setPointerCapture(id)}catch(_){}}
+    const s=sheetH();sheet.style.transition='none';sheet.style.height=Math.max(s[0]-20,Math.min(s[2],h0-dy))+'px';e.preventDefault()});
+  const end=e=>{if(y0==null||e.pointerId!==id)return;y0=null;if(!moved)return;
+    const h=sheet.getBoundingClientRect().height,s=sheetH();let best=0;s.forEach((v,i)=>{if(Math.abs(v-h)<Math.abs(s[best]-h))best=i});setSheet(best);
+    noClick=performance.now()+350};
+  sheet.addEventListener('pointerup',end);sheet.addEventListener('pointercancel',end)})();
+// keep the category chips just under the header, however the header wraps
+function placeChips(){const b=$('#top').getBoundingClientRect().bottom;$('#chips').style.top=(b+8)+'px';
+  L.Popup.prototype.options.autoPanPaddingTopLeft=L.point(10,b+56);const t=$('#toast');if(t)t.style.top=(b+56)+'px'}
+placeChips();setTimeout(placeChips,300);
 L.DomEvent.disableClickPropagation(sheet);L.DomEvent.disableScrollPropagation(sheet);
 
 // ---------- homes for sale: filters + links to the listing sites ----------
@@ -347,7 +373,7 @@ function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(
     const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
     m.off('click');m.on('click',e=>{const t=e.originalEvent&&e.originalEvent.target;if(t&&t.closest&&t.closest('.x')){removeHome(h.id);return}selectHome(h)});
     m.addTo(homeL)}
-  $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;}
+  $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;placeChips();}
 function editHome(id,ch){const all=readHomes(),o=all.find(x=>x.id===id);if(!o)return;Object.assign(o,ch,{mt:new Date().toISOString()});writeHomes(all);  // keeps every other field (form included)
   const h=homes.find(x=>x.id===id);if(h)Object.assign(h,ch);}
 map.on('popupopen',e=>{const el=e.popup.getElement(),d=el.querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id);
@@ -386,7 +412,7 @@ function drawCases(){caseL.clearLayers();
     const lab=o.u?o.u.toFixed(0)+' 萬/坪':(o.name||o.at||'').slice(0,6);
     const ic=L.divIcon({className:'',html:`<div class="cm${o.rough?' ap':''}" style="--c:${st[1]}"><i>🏗</i><span>${esc(lab)}</span></div>`,iconSize:[30,44],iconAnchor:[15,34],popupAnchor:[0,-32]});
     o._m=L.marker([o.y,o.x],{icon:ic,zIndexOffset:600,title:o.name||o.at||''}).bindPopup(()=>casePopup(o),{minWidth:220}).addTo(caseL)}
-  const b=$('#caseBtn');if(b){b.hidden=!cases.length;b.querySelector('span').textContent=cases.length;b.setAttribute('aria-pressed',caseOn)}
+  const b=$('#caseBtn');if(b){b.hidden=!cases.length;b.querySelector('span').textContent=cases.length;b.setAttribute('aria-pressed',caseOn)}placeChips();
   if(caseOn&&!map.hasLayer(caseL))caseL.addTo(map);if(!caseOn&&map.hasLayer(caseL))map.removeLayer(caseL)}
 (function(){const b=document.createElement('button');b.id='caseBtn';b.type='button';b.hidden=true;b.innerHTML='🏗 新建案 <span>0</span>';b.title='顯示或隱藏新建案';
   const f=$('#fitHomes');f.parentNode.insertBefore(b,f.nextSibling);
