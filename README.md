@@ -1,4 +1,12 @@
-# Find UR Home · 板橋
+# Find UR Home
+
+首頁 https://fu-cheng.github.io/Find-UR-Home/ 是台灣地圖：點縣市看行政區，紅色是已支援的區，點下去進到那一區的頁面。
+
+- 新增支援的區：在 `home/areas.js` 加一筆，地圖顏色和清單會自動更新
+- `index.html`、`home/`：首頁。界線由 `tools/taiwan.py` 從 taiwan-atlas 2021.9.20（MIT，原始資料為內政部鄉鎮市區界線）產生，離島位置為示意
+- `icon.svg`、`icon-192.png`、`apple-touch-icon.png`：網站圖示
+
+# 板橋設施地圖（banqiao/map/）
 
 在板橋的平面地圖上走走，看看身邊有哪些加分的設施、哪些需要留意。
 
@@ -19,6 +27,7 @@
 - 實價登錄不顯示在地圖上，之後放進估價演算法
 
 ## 檔案
+以下路徑都在 `banqiao/map/` 裡（`tools/` 除外）。
 - `index.html`、`style.css`、`app.js`：網頁
 - `data/fac.json`：設施；`data/villages.json`：里界；`data/roads.json`：路名；`data/banqiao.json`：板橋區界；`data/base.json`：備用底圖
 - `data/walk.json`：板橋可步行路網（不含國道、快速道路與匝道），`tools/walk.py` 產生，估價那邊要算走路距離也可以共用

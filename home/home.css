@@ -1,0 +1,40 @@
+:root{color-scheme:light dark;--sea:light-dark(#17607a,#0c2b38);--land:light-dark(#f3efe4,#33505b);--edge:light-dark(#a9b3ac,#0c2b38);--part:light-dark(#ffc3b4,#8a4a41);--on:light-dark(#d9341f,#ff6a52);--ink:light-dark(#14262d,#eef4f5);--onink:light-dark(#fff,#1b0d0a);--mut:light-dark(#51626a,#a9bcc3);--card:light-dark(#fff,#16252c);--line:light-dark(#d3dadd,#33464f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;min-height:100svh;display:flex;flex-direction:column}
+header{color:#fff;display:flex;gap:12px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
+header img{border-radius:10px;box-shadow:0 0 0 1px #fff4}header p{margin:0;font-size:14px;line-height:1.3}
+h1{margin:0;font-size:24px;line-height:1.2}h2{margin:0 0 4px;font-size:22px;line-height:1.25}
+#stage{position:relative}
+#map{display:block;width:100%;height:clamp(360px,60svh,620px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#map path{fill:var(--land);stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke;fill-rule:evenodd}
+#map .part path,#map path.part{fill:var(--part)}
+#map path.on,#map .on path{fill:var(--on)}
+#map .town{cursor:pointer}#map .off{opacity:.45}
+#map .off path{stroke-opacity:.5}
+#map path.sel{fill:var(--mut)}
+#map .lead{fill:none;stroke:#fff;stroke-width:1}
+#map .box{fill:transparent;stroke:#fff6;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+#map .isle path{stroke:var(--land)}
+#map text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weight:500;paint-order:stroke;stroke:var(--land);stroke-width:.22em;stroke-linejoin:round}
+#map .out text{fill:#fff;stroke:none}#map text.hot{fill:var(--onink);font-weight:700;stroke:none}#map .pinlead{stroke:var(--on);stroke-width:3}#map .pill{fill:var(--on);stroke:var(--land);stroke-width:1.5;vector-effect:non-scaling-stroke}
+#map .hit{fill:transparent}#map .lab{pointer-events:none}#map .out{pointer-events:auto}
+#map a:focus{outline:none}#map a:focus-visible path{stroke:#ffc94d;stroke-width:3}#map a:focus-visible text{text-decoration:underline}
+@media(hover:hover){#map .county:hover path,#map a.town:hover path{filter:brightness(.92)}}
+#back{position:absolute;z-index:1;left:16px;top:4px;min-height:44px;padding:9px 16px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
+#key{margin:0;padding:6px 16px 12px;color:#fff;font-size:13px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px}
+#key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--land);margin-right:6px;vertical-align:-1px}#key .on{background:var(--on)}#key .part{background:var(--part)}
+main{flex:1;background:var(--card);border-radius:18px 18px 0 0;padding:20px 16px calc(28px + env(safe-area-inset-bottom,0px))}
+main p{margin:0 0 10px;max-width:38em}.mut{color:var(--mut);font-size:15px}
+ul{list-style:none;margin:12px 0 18px;padding:0}li{border-top:1px solid var(--line);padding:14px 0}li:last-child{border-bottom:1px solid var(--line)}
+li b{display:block;font-size:18px;margin-bottom:8px}li b span{font-weight:400;color:var(--mut);font-size:15px;margin-right:6px}
+.go{display:flex;flex-wrap:wrap;gap:8px}.go a{min-height:46px;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;color:var(--ink);border:1px solid var(--mut)}
+.go a:first-child{background:var(--on);border-color:var(--on);color:var(--onink)}
+#msg{font-weight:600;color:var(--on)}#msg:empty{display:none}
+a:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
+footer,.src{font-size:13px;color:var(--mut)}
+@media(min-width:860px){
+body{display:grid;grid-template:auto 1fr/minmax(0,1fr) 400px;height:100svh}
+header{padding:24px 32px 8px}h1{font-size:34px}header img{width:60px;height:60px;border-radius:14px}
+#stage{grid-row:2;min-height:0;display:flex;flex-direction:column}#map{flex:1;height:0}#back{left:32px}
+main{grid-area:1/2/3/3;border-radius:0;padding:36px 28px;overflow-y:auto}}

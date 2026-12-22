@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Find UR Home · 板橋</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <a class="brand" href="../../" aria-label="回到選地區首頁"><b>‹ Find UR Home</b><span>板橋</span></a>
+  <button id="where" type="button">🚇 <span>選起點</span></button>
+</header>
+
+<div id="chips" role="group" aria-label="顯示哪些設施"></div>
+
+<section id="sheet" aria-label="附近">
+  <button id="grab" type="button" aria-label="展開或收合"><i></i></button>
+  <div class="loc"><b id="locV">板橋區</b><span id="locR"></span></div>
+  <div class="rad" role="group" aria-label="範圍">
+    <button data-r="300" type="button">300 m</button><button data-r="500" type="button">500 m</button><button data-r="1000" type="button">1 km</button>
+  </div>
+  <div class="sum"><div class="good"><b id="nGood">0</b><span>加分設施</span></div><div class="bad"><b id="nBad">0</b><span>需留意設施</span></div></div>
+  <div class="lists">
+    <div><h3 class="g">加分 <small>走路距離</small></h3><ul id="lGood"></ul></div>
+    <div><h3 class="b">留意 <small>直線距離</small></h3><ul id="lBad"></ul></div>
+  </div>
+  <details id="sale">
+    <summary>看附近在售的房子</summary>
+    <div class="f" id="filters"></div>
+    <div class="go" id="links"></div>
+    <p class="n">按下去會在新分頁打開該網站的板橋在售物件。591 會帶入型態和房數，永慶會帶入附近的路名；其餘條件請在網站上再選一次。</p>
+  </details>
+  <p class="src">橘色街道是在範圍內走得到的路；加分設施用沿街走路的距離，留意設施（電塔、殯葬、加油站等，影響不看路）用直線距離，紅色虛線圈就是直線範圍。設施位置來自 Overture Maps（含 OpenStreetMap），可能有遺漏或過時。</p>
+</section>
+
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<div id="pick" hidden>
+  <div class="card">
+    <h1>Find UR Home <small>板橋</small></h1>
+    <p>選一個捷運站當起點，在地圖上走走，看看附近有哪些好設施、哪些要留意。</p>
+    <div id="stations"></div>
+    <p class="hint">電腦：方向鍵或 WASD 走路，按住 Shift 跑。手機：用左下角搖桿，或點地圖直接走過去。</p>
+  </div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
