@@ -184,7 +184,7 @@ async function review(o){ // 讀完直接填表、估價
   const R=judge(o,v),ps=o.prices.filter(p=>p.kind!=='車位價');
   if(R.price.s==='read'&&ps.length>1)R.price={s:'ask',m:'截圖上有好幾個價格，不對的話點選開價'};
   const flags=F.filter(([k])=>/ask|miss/.test(R[k].s)&&!(k==='floor'&&+v.type===3)).map(([k])=>({k,m:R[k].m,pic:crop(o.src[k==='pkCount'||k==='pkType'?'parking':k])?.toDataURL('image/jpeg',.85)||'',opts:k==='price'?ps.filter(p=>p.v!==+v.price).slice(0,3).map(p=>[p.v,p.kind]):[]}));
-  const q={...v,community:o.community||'',city:o.city,roof:o.roof,mez:o.mez,land:o.land,flags,ok:F.filter(([k])=>R[k].s==='ok').map(f=>f[0])};shots=[];
+  const q={...v,community:o.community||'',commAddr:!!o.addressOfCommunity,city:o.city,roof:o.roof,mez:o.mez,land:o.land,flags,ok:F.filter(([k])=>R[k].s==='ok').map(f=>f[0])};shots=[];
   if(o.city&&o.city!==A.town)return go(o.city,q);
   fill(q)}
 function crop(boxes){ // 從截圖剪出這一欄的位置，連同左右一點空間
@@ -205,9 +205,13 @@ function mark(flags,ok){ // 有疑問的欄位在表格裡標出來，附上截�
 function byName(q){ // 截圖的地址被截掉時，用社區名稱找門牌；名稱資料可能還在載入，到了再補
   const D=E?.doorsNamed(q.community)||[],st=D[0]?.replace(/\d+(之\d+)?$/,''),past=st&&q.total?E.onRoad(st,{kc:+q.type,fl:+q.floor||null,tf:+q.floors||null,area:+q.total,age:q.age===''?null:+q.age}).find(h=>D.includes(h.door)):null,n=past?past.door+'號':D.map(d=>E.buildings(d.replace(/\d+(之\d+)?$/,''),999).find(b=>b.k===d+'號'&&b.tf===+q.floors)).find(Boolean)?.k||(D[0]?D[0]+'號':'');
   const f=(q.flags||[]).find(f=>f.k==='address');if(n){q.address=n;if(f)f.m=`截圖沒有完整地址，用社區名稱找到 ${n}，請確認`}else if(!E?.ready.names&&!q.wait)late=q}
+function unitDoor(q){ // 社區頁的門牌不一定是這一戶的：同社區別的門牌有同樓層、同坪數的成交，就只留路名，讓成交紀錄去對
+  const l=E?.locate(q.address);if(!l||l.missing||l.no==null||!q.total)return;const k={kc:+q.type,fl:+q.floor||null,tf:+q.floors||null,area:+q.total,age:q.age===''?null:+q.age},S=new Set([l.street+l.no,...(E.doorsNamed(q.community||'')),...(E.ready.comm?E.community(l,k).doors:[])]);
+  const H=E.onRoad(l.street,k).filter(h=>S.has(h.door));if(H.length&&!H.some(h=>h.door===l.street+l.no))q.address=l.street}
 let late=null;const named=()=>{const q=late;late=null;if(q&&!$('addr').value.trim()&&shotName===q.community){q.wait=1;byName(q);if(q.address)fill(q)}};
 function fill(q){typed=null;shotName=q.community||'';
   if(!q.address&&q.community)byName(q);
+  if(q.commAddr)unitDoor(q);
   const kc=+q.type,npk=+q.pkCount||0;chosen='';unit='';
   const w={addr:q.address,kc,pt:npk?q.pkType:0,age:q.age,area:q.total,rm:q.rooms,fl:kc===3?'':q.floor,tf:q.floors,lnd:kc===3?q.land??'':'',npk,pa:npk?q.pkArea:'',pp:npk?q.pkPrice:'',ask:q.price,mez:q.mez,roof:q.roof,pre:q.presale};
   IDS.forEach(i=>{if(CK.includes(i))$(i).checked=!!w[i];else $(i).value=w[i]??''});again();mark(q.flags,q.ok);changed();render();note('已填進表格並估價。');$('out').scrollIntoView({block:'start'})}
@@ -256,8 +260,9 @@ function keep(){
 function adopt(){ // 重新整理後，表格裡的這間如果有紀錄就接上
   if(cur!=null||track||!seenNow)return;const id=homeId(seenNow),H=readH(),h=H.find(x=>x.id===id);if(!h)return;
   if(!h.form){h.form=formOf();writeH(H)}if(at==null||at===id)at=id;cur=id;saveState();render()}
+const sameAt=(a,b)=>{const L=[a,b].map(t=>E?.locate(place(t).rest));return a===b||L.every(l=>l&&!l.missing)&&L[0].street===L[1].street&&L.some(l=>l.no==null)}; // 其中一次只有路名也算
 function again(){ // 同一間再放一次截圖：接回原本的紀錄，評價、註解和選過的門牌都留著
-  const f=state(),k=['fl','tf','area','kc'],nz=s=>String(s??'').replace(/臺/g,'台').replace(/\s/g,''),h=readH().find(h=>h.area===AR&&h.form&&nz(h.form.addr)===nz(f.addr)&&k.every(i=>String(h.form[i])===String(f[i])));
+  const f=state(),k=['fl','tf','area','kc'],nz=s=>String(s??'').replace(/臺/g,'台').replace(/\s/g,''),h=readH().find(h=>h.area===AR&&h.form&&sameAt(nz(h.form.addr),nz(f.addr))&&k.every(i=>String(h.form[i])===String(f[i])));
   cur=h?h.id:null;at=cur;draft=null;track=true;if(h){chosen=h.form.chosen||'';unit=h.form.unit||'';typed=h.form.nm??null}}
 const BLANK=()=>({...Object.fromEntries(IDS.map(i=>[i,CK.includes(i)?false:i==='kc'?$('kc').value:i==='pt'||i==='npk'?'0':''])),chosen:'',unit:''});
 function load(s,id){clearTimeout(tm);tm=0;pend=null;track=false;cur=id;put(s);mark();note('');$('eg').hidden=true;saveState();calc()}
