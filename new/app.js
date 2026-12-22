@@ -48,7 +48,7 @@ function draw() {
   $('#src').innerHTML = `<p>價格是登錄的成交價，不是建商現在的開價；單價不含車位。沒登錄的戶數可能是地主戶或保留戶，不一定買得到。</p>${tab === 'done' ? '<p>完工後的成交可能有少數是屋主轉賣。</p>' : ''}<p>內政部資料：建案備查到 ${D.filed}，簽約到 ${D.deals}。</p>`;
 }
 async function open() {
-  const [a, id] = location.hash.slice(1).split('/'); area = AREA[a] ? a : 'banqiao'; document.title = `${AREA[area]}新建案｜Find UR Home`;
+  const [a, id] = location.hash.slice(1).split('/'); area = AREA[a] ? a : 'banqiao'; document.title = `${AREA[area]}新建案｜Find UR Home`; $('#est').href = `../${area}/`; $('#cur').href = '#' + area;
   const want = area; D = cache[area] || null; draw();
   if (!D) { $('#list').innerHTML = ''; $('#n').textContent = '載入中…' }
   try {

@@ -7,9 +7,12 @@ p{margin:0 0 10px;max-width:40em}.mut{color:var(--mut);font-size:14px}h2{font-si
 a{color:inherit;text-underline-offset:3px}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 header{max-width:1180px;margin:auto;color:#fff;display:flex;gap:12px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
 header img{display:block;border-radius:10px;box-shadow:0 0 0 1px #fff4}header p{margin:0;font-size:14px;line-height:1.3}h1{margin:0;font-size:24px;line-height:1.2}
-nav{margin-left:auto}nav a{display:block;min-height:44px;padding:9px 16px;border-radius:22px;background:#fff2;color:#fff;text-decoration:none;font-weight:600}
+header nav{margin-left:auto}header nav a{display:block;min-height:44px;padding:9px 16px;border-radius:22px;background:#fff2;color:#fff;text-decoration:none;font-weight:600}
 main{display:flex;flex-direction:column;max-width:1180px;margin:auto}.col{display:contents}section{order:4;padding:26px 16px;background:var(--card)}
 #imp{order:1}#out{order:2}.L{order:3;border-radius:18px 18px 0 0}
+
+/* 估房價／新建案 切換，估價頁和新建案頁位置相同 */
+.sw{max-width:1180px;margin:0 auto 12px;padding:0 16px;display:grid;grid-template-columns:1fr 1fr}.sw a{display:flex;align-items:center;justify-content:center;min-height:48px;background:var(--sea2);color:#fff;font-size:17px;font-weight:700;text-decoration:none;border-radius:14px 0 0 14px}.sw a+a{border-radius:0 14px 14px 0}.sw [aria-current]{background:light-dark(#fff,#eef4f5);color:#14262d}
 
 /* 放截圖 */
 #imp{background:none;color:#fff;padding:10px 16px 0}#imp .mut{color:#d5e5ea;margin:0 0 12px}
@@ -68,6 +71,6 @@ button[aria-pressed=true]{background:light-dark(#17607a,#6fb4cc);border-color:tr
 .acc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:12px 0}.acc i{height:16px;background:#f3efe4;display:block;border-radius:8px}.acc i.r{background:var(--sun)}.how .mut,footer.mut{color:#d5e5ea}
 footer{max-width:1180px;margin:auto;padding:0 16px calc(96px + env(safe-area-inset-bottom,0px));font-size:13px}
 #dock{position:fixed;left:0;right:0;bottom:0;background:var(--sun);color:#14262d;padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-radius:18px 18px 0 0;width:100%;font-size:16px;font-weight:600}#dock strong{font:700 27px/1.1 var(--num)}
-@media(min-width:900px){header{padding:24px 24px 16px}header img{width:60px;height:60px;border-radius:14px}h1{font-size:34px}
+@media(min-width:900px){.sw{padding:0 24px}header{padding:24px 24px 16px}header img{width:60px;height:60px;border-radius:14px}h1{font-size:34px}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 28px;align-items:start;padding:0 24px}.col{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}section{border-radius:18px;padding:28px 26px}.L{border-radius:18px}#imp{padding:14px 0 0}#out{padding:0 0 10px}#deck{margin:0;padding:0 14px 10px}#deck.one{padding:0 0 10px}.tag{padding:18px 26px 26px}.how{padding:8px 0}#dock{display:none}footer{padding:28px 24px 40px}}
 @media(prefers-reduced-motion:reduce){.up:active{transform:none}}

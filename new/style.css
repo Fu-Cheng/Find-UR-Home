@@ -7,6 +7,8 @@ header{max-width:1180px;margin:auto;color:#fff;display:flex;gap:12px;align-items
 header img{display:block;border-radius:10px;box-shadow:0 0 0 1px #fff4}header p{font-size:14px;line-height:1.3}h1{margin:0;font-size:24px;line-height:1.2}
 header a{margin-left:auto;min-height:44px;padding:9px 16px;border-radius:22px;background:#fff2;text-decoration:none;font-weight:600;white-space:nowrap}
 button,select{font:inherit;color:inherit;cursor:pointer}
+/* 估房價／新建案 切換，估價頁和新建案頁位置相同 */
+.sw{max-width:1180px;margin:-4px auto 12px;padding:0 16px;display:grid;grid-template-columns:1fr 1fr}.sw a{display:flex;align-items:center;justify-content:center;min-height:48px;background:var(--sea2);color:#fff;font-size:17px;font-weight:700;text-decoration:none;border-radius:14px 0 0 14px}.sw a+a{border-radius:0 14px 14px 0}.sw [aria-current]{background:light-dark(#fff,#eef4f5);color:#14262d}
 #area{max-width:1180px;margin:auto;padding:0 16px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}
 #area button{min-height:48px;border:0;border-radius:12px;background:var(--sea2);color:#fff;font-size:18px;font-weight:700}#area [aria-pressed=true]{background:var(--sun);color:#14262d}
 main{max-width:1180px;margin:auto;background:var(--sand);border-radius:18px 18px 0 0;padding:16px 16px calc(28px + env(safe-area-inset-bottom,0px));min-height:80svh}
