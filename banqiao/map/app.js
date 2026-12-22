@@ -367,13 +367,14 @@ function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i
 $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.some(x=>x.id===undo.h.id))all.splice(Math.min(undo.i,all.length),0,undo.h);writeHomes(all);
   $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
 function selectHome(h){h._m.openPopup()}
-function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
+const homeSort=(a,b)=>(a.pos??-1)-(b.pos??-1)||(a.t<b.t?1:a.t>b.t?-1:0); // same rule as the estimator: unsorted (newest first), then pos
+function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng)).sort(homeSort);homeL.clearLayers();
   for(const h of homes){const sel=false;
     const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.vote===1?'👍 ':h.vote===-1?'👎 ':''}${h.est?'估 '+wan(h.est):'查過'}</span>${h.note?'<b class="nb" title="有註解">✎</b>':''}<button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
     const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
     m.off('click');m.on('click',e=>{const t=e.originalEvent&&e.originalEvent.target;if(t&&t.closest&&t.closest('.x')){removeHome(h.id);return}selectHome(h)});
     m.addTo(homeL)}
-  $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;placeChips();}
+  $('#homeN').textContent=homes.length;$('#fitHomes').hidden=false;placeChips();if(!$('#hmenu').hidden)drawMenu()}
 function editHome(id,ch){const all=readHomes(),o=all.find(x=>x.id===id);if(!o)return;Object.assign(o,ch,{mt:new Date().toISOString()});writeHomes(all);  // keeps every other field (form included)
   const h=homes.find(x=>x.id===id);if(h)Object.assign(h,ch);}
 map.on('popupopen',e=>{const el=e.popup.getElement(),d=el.querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id);
@@ -388,7 +389,32 @@ const BQB=L.latLngBounds(AREA.bounds);
 function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});return}
   if(homes.length===1){map.setView([homes[0].lat,homes[0].lng],17);return}
   map.fitBounds(L.latLngBounds(homes.map(h=>[h.lat,h.lng])),{padding:[60,60],maxZoom:17})}
-$('#fitHomes').onclick=fitHomes;
+// ☰ menu: the homes you've recorded in this district, in your own order (the order of the fuh.homes.v1 list)
+(function(){const f=$('#fitHomes');f.innerHTML='☰ 我的房子 <span id="homeN">'+homes.length+'</span>';f.setAttribute('aria-haspopup','true');
+  const m=document.createElement('aside');m.id='hmenu';m.hidden=true;m.setAttribute('aria-label','我記錄的房子');
+  m.innerHTML='<div class="mh"><b>我記錄的房子</b><button type="button" class="cl" aria-label="關閉">✕</button></div><p class="ms">照你排的順序・按住右邊的 ⠿ 拖曳可以重排</p><button type="button" class="all">🗺 在地圖上看全部</button><ol></ol>';
+  document.body.appendChild(m);L.DomEvent.disableClickPropagation(m);L.DomEvent.disableScrollPropagation(m);
+  const close=()=>{m.hidden=true;f.setAttribute('aria-expanded','false')};
+  f.onclick=()=>{if(m.hidden){drawMenu();m.hidden=false;f.setAttribute('aria-expanded','true')}else close()};
+  m.querySelector('.cl').onclick=close;m.querySelector('.all').onclick=()=>{close();fitHomes()};
+  m.querySelector('ol').onclick=e=>{if(e.target.closest('.dg'))return;const li=e.target.closest('li[data-id]');if(!li)return;const h=homes.find(x=>x.id===li.dataset.id);if(!h)return;
+    close();map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>selectHome(h),30)};
+  addEventListener('keydown',e=>{if(e.key==='Escape')close()})})();
+// drag ⠿ to reorder; on release every home in this district gets pos 0,1,2… and the same pt (other fields kept)
+(function(){let li=null,id=null,y0=0;const ol=()=>$('#hmenu ol');
+  document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('#hmenu .dg');if(!d)return;li=d.closest('li');id=e.pointerId;y0=e.clientY;li.classList.add('drag');try{d.setPointerCapture(id)}catch(_){}e.preventDefault()});
+  document.addEventListener('pointermove',e=>{if(!li||e.pointerId!==id)return;e.preventDefault();
+    const sib=[...ol().children].filter(x=>x!==li&&x.dataset.id);for(const s of sib){const r=s.getBoundingClientRect();
+      if(e.clientY>r.top&&e.clientY<r.bottom){if(e.clientY<r.top+r.height/2)ol().insertBefore(li,s);else ol().insertBefore(li,s.nextSibling);break}}},{passive:false});
+  const up=e=>{if(!li||e.pointerId!==id)return;li.classList.remove('drag');li=null;
+    const ids=[...ol().children].map(x=>x.dataset.id).filter(Boolean),all=readHomes(),now=new Date().toISOString();
+    ids.forEach((hid,i)=>{const o=all.find(x=>x.id===hid&&x.area===AREA.key);if(o){o.pos=i;o.pt=now}});writeHomes(all);drawHomes();drawMenu()};
+  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})();
+function drawMenu(){const ol=$('#hmenu ol');
+  ol.innerHTML=homes.length?homes.map((h,i)=>`<li data-id="${esc(h.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(h.name||h.addr||'查過的物件')}</b>`+
+    `<small>${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join(' · '))}</small>`+
+    (h.note?`<small class="nt">✎ ${esc(h.note)}</small>`:'')+`</span><span class="v">${h.vote===1?'👍':h.vote===-1?'👎':''}<b>${h.est?wan(h.est):''}</b>${h.price?`<small>開 ${wan(h.price)}</small>`:''}</span><span class="dg" aria-label="拖曳排序">⠿</span></li>`).join('')
+    :'<li class="none">這一區還沒有記錄。在估價頁估過的房子會出現在這裡。</li>'}
 function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)return false;let id;try{id=decodeURIComponent(m[1])}catch(e){return false}
   const h=homes.find(x=>x.id===id);if(!h)return false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>selectHome(h),50);return true}
 addEventListener('hashchange',()=>{drawHomes();openHomeFromHash()});

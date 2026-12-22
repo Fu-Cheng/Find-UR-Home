@@ -162,3 +162,25 @@ body.touch #stick{display:block}
 .hp .vt button.on{filter:none;opacity:1;border-color:#1d2330;background:#fff8e1}
 .hp .vt .nt{grid-column:1/-1;width:100%;font:14px/1.4 inherit;border:1px solid #e6e8ee;border-radius:8px;padding:6px 8px;resize:vertical;min-height:38px}
 .hm .nb{position:absolute;top:-10px;left:-12px;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#1d2330;font-size:11px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px #0005}
+
+#hmenu{position:fixed;z-index:2500;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:12px;width:min(360px,calc(100vw - 24px));background:#fff;border-radius:16px;box-shadow:0 8px 36px #0004;padding:12px 12px 8px;overflow-y:auto;overscroll-behavior:contain}
+#hmenu[hidden]{display:none}
+#hmenu .mh{display:flex;align-items:center;justify-content:space-between}
+#hmenu .mh b{font-size:18px}
+#hmenu .cl{border:0;background:#f2f3f6;border-radius:50%;width:36px;height:36px;font-size:15px}
+#hmenu .ms{margin:2px 0 8px;color:var(--mute);font-size:12px}
+#hmenu .all{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;min-height:40px;font-weight:700;margin-bottom:6px}
+#hmenu ol{list-style:none;margin:0;padding:0}
+#hmenu li{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #f0f1f4;cursor:pointer;min-height:52px}
+#hmenu li:active{background:#f6f7f9}
+#hmenu li .n{flex:none;width:24px;height:24px;border-radius:50%;background:#ff5a1f;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
+#hmenu li .t{flex:1;min-width:0;display:flex;flex-direction:column}
+#hmenu li .t b,#hmenu li small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hmenu li small{color:var(--mute);font-size:12px}
+#hmenu li .nt{color:#8a6d00}
+#hmenu li .v{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:13px}
+#hmenu li .v b{font-size:14px}
+#hmenu li.none{color:var(--mute);cursor:default}
+
+#hmenu li .dg{flex:none;width:34px;height:44px;display:grid;place-items:center;font-size:20px;color:#98a2b3;touch-action:none;cursor:grab}
+#hmenu li.drag{background:#fff8e1;box-shadow:0 4px 14px #0002;border-radius:10px}
