@@ -22,6 +22,7 @@ h1{margin:0;font-size:24px;line-height:1.2}h2{margin:0 0 4px;font-size:22px;line
 #map a:focus{outline:none}#map a:focus-visible path{stroke:#ffc94d;stroke-width:3}#map a:focus-visible text{text-decoration:underline}
 @media(hover:hover){#map .county:hover path,#map a.town:hover path{filter:brightness(.92)}}
 #back{position:absolute;z-index:1;left:16px;top:4px;min-height:44px;padding:9px 16px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
+body:has(main[hidden]) #stage{flex:1;display:flex;flex-direction:column}body:has(main[hidden]) #map{flex:1;height:0;min-height:360px}body:has(main[hidden]) #key{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #key{margin:0;padding:6px 16px 12px;color:#fff;font-size:13px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px}
 #key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--land);margin-right:6px;vertical-align:-1px}#key .on{background:var(--on)}#key .part{background:var(--part)}
 main{flex:1;background:var(--card);border-radius:18px 18px 0 0;padding:20px 16px calc(28px + env(safe-area-inset-bottom,0px))}
@@ -34,6 +35,7 @@ li b{display:block;font-size:18px;margin-bottom:8px}li b span{font-weight:400;co
 a:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
 footer,.src{font-size:13px;color:var(--mut)}
 @media(min-width:860px){
+body:has(main[hidden]){grid-template-columns:minmax(0,1fr)}
 body{display:grid;grid-template:auto 1fr/minmax(0,1fr) 400px;height:100svh}
 header{padding:24px 32px 8px}h1{font-size:34px}header img{width:60px;height:60px;border-radius:14px}
 #stage{grid-row:2;min-height:0;display:flex;flex-direction:column}#map{flex:1;height:0}#back{left:32px}

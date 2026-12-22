@@ -14,10 +14,10 @@ const cards = L => `<ul>${L.map(a => `<li><b><span>${esc(a.county)}</span>${esc(
 const SRC = '<p class="src">行政區界線：內政部，經 <a href="https://github.com/dkaoster/taiwan-atlas" style="color:inherit">taiwan-atlas</a> 簡化。離島的位置和大小為示意。</p>';
 
 function drawPanel() {
-  if (!cur) { panel.innerHTML = `<h2>目前支援 ${AREAS.length} 區</h2><p class="mut">點地圖上的縣市看行政區，或直接從這裡進去。</p>${cards(AREAS)}${SRC}`; return }
+  panel.hidden = !cur; if (!cur) { panel.innerHTML = ''; return }   // 全台灣時只有地圖
   const A = areas(cur.n), rest = T.filter(t => !area(cur.n, t.n));
   panel.innerHTML = `<h2>${esc(cur.n)}</h2><p id="msg"></p>` +
-    (A.length ? `<p class="mut">支援 ${A.length} 區，點紅色的區就能進去。</p>${cards(A)}` : `<p class="mut">這裡還沒有支援的行政區。目前可以看的是：</p>${cards(AREAS)}`) +
+    (A.length ? `<p class="mut">支援 ${A.length} 區，點紅色的區就能進去。</p>${cards(A)}` : '<p class="mut">這裡還沒有支援的行政區。</p>') +
     (rest.length ? `<p class="mut"><b>還沒支援的 ${rest.length} 區</b><br>${rest.map(t => esc(t.n)).join('、')}</p>` : '') + SRC;
 }
 
@@ -76,7 +76,7 @@ function moveTo(b) {
 async function route() {
   const me = ++turn; let n = ''; try { n = decodeURIComponent(location.hash.slice(1)) } catch {}
   const c = C.find(c => c.n === n) || null; let t = [];
-  if (c) try { t = await towns(c) } catch { if (me === turn) panel.innerHTML = '<h2>行政區載入失敗</h2><p>請檢查網路後重新整理。</p>'; return }
+  if (c) try { t = await towns(c) } catch { if (me === turn) panel.hidden = false, panel.innerHTML = '<h2>行政區載入失敗</h2><p>請檢查網路後重新整理。</p>'; return }
   if (me !== turn) return;
   cur = c; T = t; $('#back').hidden = !c; document.title = c ? `${c.n} · Find UR Home` : 'Find UR Home';
   drawMap(); drawPanel();
@@ -94,5 +94,5 @@ fetch('home/counties.json').then(r => { if (!r.ok) throw Error(r.status); return
   C = d; const first = route();
   await Promise.allSettled(C.filter(c => areas(c.n).length).map(async c => { c.T = await towns(c) }));
   await first; if (!cur) { drawMap(); drawLabels() }
-}).catch(() => { panel.innerHTML = `<h2>地圖載入失敗</h2><p>請重新整理，或直接從這裡進去。</p>${cards(AREAS)}` });
+}).catch(() => { panel.hidden = false; panel.innerHTML = `<h2>地圖載入失敗</h2><p>請重新整理，或直接從這裡進去。</p>${cards(AREAS)}` });
 }
