@@ -27,10 +27,14 @@ function verdict({ask,mid,lo,hi,pre}){
   if(!ask)return pre?'預售屋只能粗估':'模型估的合理總價';const d=(ask/mid-1)*100,p=Math.abs(d).toFixed(0);
   if(pre)return Math.abs(ask/mid-1)<.02?'預售屋只能粗估，開價和粗估差不多':`預售屋只能粗估，開價比粗估${ask>=mid?'高':'低'} ${p}%`;
   return ask>hi?`開價比估價高 ${p}%，超過合理區間`:ask<lo?`開價比估價低 ${p}%，低於合理區間，先查屋況或特殊原因`:Math.abs(d)<1?'開價和估價差不多':`開價比估價${d>0?'高':'低'} ${p}%，還在合理區間內`}
-function priceBar({ask,mid,lo,hi,pp,last}){
-  const vals=[lo,hi,...(ask?[ask]:[]),...(last?[last.t]:[])],a=Math.min(...vals),b=Math.max(...vals),pad=(b-a)*.2||1,x=v=>Math.min(94,Math.max(6,(v-a+pad)/(b-a+2*pad)*100));
+const unitName=h=>`${h.door}號 ${h.unit.replace(/^\d+(?=之|號)/,'').replace(/^號/,'')}`;
+function priceBar({ask,mid,lo,hi,pp,last,maybe=[]}){ // maybe：分不出是哪一戶時，每一戶最近一次成交都標上，由左到右編號
+  const M=maybe.map(h=>({h,d:h.deals[0]})).sort((a,b)=>a.d.t-b.d.t),vals=[lo,hi,...(ask?[ask]:[]),...(last?[last.t]:[]),...M.map(m=>m.d.t)],a=Math.min(...vals),b=Math.max(...vals),pad=(b-a)*.2||1,x=v=>Math.min(94,Math.max(6,(v-a+pad)/(b-a+2*pad)*100));
+  const c=(x(lo)+x(hi))/2,w=Math.max(8,(x(hi)-x(lo))/2),xl=Math.max(6,Math.min(78,c-w)),xh=Math.min(94,Math.max(xl+16,c+w)),G=[]; // 區間很窄時把兩個數字撐開
+  M.forEach((m,i)=>{const p=x(m.d.t),g=G.at(-1);if(g&&p-g.p.at(-1)<6){g.p.push(p);g.n.push(i+1)}else G.push({p:[p],n:[i+1]})});
+  const list=M.length?`<div class="maybe"><p>同樓層、同坪數的成交，不一定是這一間。知道是哪一戶就點它。</p>${M.map(({h,d},i)=>`<button type="button" data-u="${esc(h.door+'|'+h.unit)}"><i>${i+1}</i><span><b>${ym(d.d)} 成交 ${nf(d.t)} 萬</b><small>${esc(unitName(h))}${tag(d)}${h.deals.length>1?`，共成交 ${h.deals.length} 次`:''}</small></span></button>`).join('')}</div>`:'';
   return `<div class="big">${nf(mid)}<small>萬</small></div><p class="mut">八成把握落在 ${nf(lo)} 到 ${nf(hi)} 萬${pp?`，<span style="white-space:nowrap">含車位 ${nf(pp)} 萬</span>`:''}</p>
-  <div class="bar"><i style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></i><span style="left:${x(lo)}%">${nf(lo)}</span><span style="left:${x(hi)}%">${nf(hi)}</span>${ask?`<u style="left:${x(ask)}%"></u><b style="left:${Math.min(84,Math.max(16,x(ask)))}%">開價 ${nf(ask)}</b>`:''}${last?`<s style="left:${x(last.t)}%"></s><em style="left:${Math.min(78,Math.max(22,x(last.t)))}%">${ym(last.d)} 成交 ${nf(last.t)}</em>`:''}</div>`}
+  <div class="bar"><i style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></i><span style="left:${xl}%">${nf(lo)}</span><span style="left:${xh}%">${nf(hi)}</span>${ask?`<u style="left:${x(ask)}%"></u><b style="left:${Math.min(84,Math.max(16,x(ask)))}%">開價 ${nf(ask)}</b>`:''}${last?`<s style="left:${x(last.t)}%"></s><em style="left:${Math.min(78,Math.max(22,x(last.t)))}%">${ym(last.d)} 成交 ${nf(last.t)}</em>`:''}${M.map(m=>`<s style="left:${x(m.d.t)}%"></s>`).join('')}${G.map(g=>`<em class="n" style="left:${(g.p[0]+g.p.at(-1))/2}%">${g.n.length>2?`${g.n[0]}–${g.n.at(-1)}`:g.n.join('、')}</em>`).join('')}</div>${list}`}
 function calc(){
   const kc=+$('kc').value,npk=num('npk')||0;$('roofw').hidden=!(A.roof&&kc>=2);
   document.querySelectorAll('.land').forEach(e=>e.hidden=kc!==3);document.querySelectorAll('.fl').forEach(e=>e.hidden=kc===3);document.querySelectorAll('.pk').forEach(e=>e.hidden=!npk||kc===3);
@@ -61,14 +65,14 @@ function calc(){
   const door=L.street+L.no,atDoor=L.exact===false?[]:E.history(door,{kc,fl,area,npk:flat?npk:0,pa}).map(h=>({...h,door}));
   const sure=!road||!!chosen,H=pre?[]:sure?atDoor:road,id=h=>h.door+'|'+h.unit,picked=H.find(h=>id(h)===unit)||null,one=picked||(H.length===1?H[0]:null),last=one?.deals[0],prior=one&&(picked||sure)?E.recent(one.door,last,{kc,fl}):null;
   const r=E.estimate({prior,x:L.x,y:L.y,kc,pg,fl:flat?fl:null,tf,age,rm:num('rm'),npk,pre,mez:$('mez').checked,roof:$('roof').checked&&kc>=2,lnd,ppe:pp});
-  const ask=num('ask'),sum={ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last};
+  const ask=num('ask'),sum={ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last,maybe:one?[]:H.slice(0,8)};
   $('say').textContent=verdict(sum);
   $('res').innerHTML=priceBar(sum);$('more').innerHTML=`${pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street})+`<p class="warn">${A.pre}</p>`:unitNote(H,one,last,prior,ask,!!picked||sure)}${far&&!pre?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
   <dl>${ask?`<div><dt>開價的單價（${flat?'不含車位':'含土地'}）</dt><dd>${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)} 萬／坪${flat&&npk&&num('pa')==null?`<small>車位坪數先當 ${pa} 坪</small>`:''}</dd></div>`:''}<div><dt>估價的單價${ask?'':`（${flat?'不含車位':'含土地'}）`}</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>估價的單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
   ${way(E.route(L))}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>${A.map?`<a class="onmap" href="${A.map}">在地圖上看</a>`:''}`;
   cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`<span class="cm">社區：${cname?`<b>${esc(cname)}</b>${typed==null&&!shotName?'<i>推測</i>':''}`:''}<button type="button" data-c="e">${cname?'改':'填名稱'}</button>${cname?'<button type="button" data-c="x">清空</button>':''}</span>${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪`;
   seenNow={L,far,kc,pre,fl:flat?fl:null,tf,age:pre?null:age,area,ask,mid:r.mid,lo:r.lo,hi:r.hi,um:r.um,name:cname,guess:!!cname&&typed==null&&!shotName,sure:!far&&(!road||!!chosen)};if(track)later();else adopt();
-  $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#more [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
+  $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#res [data-u],#more [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
   deals(L,{kc,fl,tf,age,pg,far,pre,street:L.street,area,ask},r.near5);
 }
 const ym=d=>`${d.slice(0,4)}/${+d.slice(5,7)}`,tag=d=>(d.pre?'，預售時簽約':'')+(d.sp?'，特殊關係或非一般交易':'')+(d.bad?'，備註寫有非自然身故':'');
@@ -89,8 +93,8 @@ const way=a=>a?a.map(g=>`<div><dt>${esc(g.label)}</dt><dd>${g.km<1?Math.max(10,M
 function unitNote(H,one,last,prior,ask,sure){
   if(!E.ready.hist)return '<p class="mut">正在找這一戶過去的成交…</p>';
   if(!H.length)return `<p class="mut">沒有找到這一戶過去的成交。這很常見：${A.name} 2025 年以後轉手的房子，約${A.nohist}成在 2012 年 8 月以後沒有更早的成交紀錄。可能是更早以前買的，或是繼承、贈與。也請確認門牌、樓層和權狀坪數有沒有填對。</p>`;
-  const opts=H.length>1?`<div class="units">${H.slice(0,8).map(h=>`<button type="button" data-u="${esc(h.door+'|'+h.unit)}" aria-pressed="${h===one}">${esc(h.door)}號 ${esc(h.unit.replace(/^\d+(?=之|號)/,'').replace(/^號/,''))}<small>${ym(h.deals[0].d)} ${nf(h.deals[0].t)} 萬${tag(h.deals[0])}</small></button>`).join('')}</div>`:'';
-  if(!one)return `<div class="unit"><b>同樓層、同坪數有 ${H.length} 戶成交過</b><br>分不出是哪一戶，也可能都不是。知道的話點一下，就會標在圖上。${opts}${H.length>8?'<small>只列出最近的 8 戶。</small>':''}</div>`;
+  const opts=H.length>1?`<div class="units">${H.slice(0,8).map(h=>`<button type="button" data-u="${esc(h.door+'|'+h.unit)}" aria-pressed="${h===one}">${esc(unitName(h))}<small>${ym(h.deals[0].d)} ${nf(h.deals[0].t)} 萬${tag(h.deals[0])}</small></button>`).join('')}</div>`:'';
+  if(!one)return H.length>8?`<p class="mut">同樓層、同坪數共有 ${H.length} 戶成交過，圖上只標最近的 8 戶。</p>`:''; // 都標在區間圖上了
   const up=ask?(ask/last.t-1)*100:null;
   return `<div class="unit"><b>${sure?'這一戶':'很可能是這一戶：'+esc(one.door)+'號，'}在實價登錄成交過 ${one.deals.length} 次</b><br>${one.deals.slice(0,5).map(d=>`${d.d}　${nf(d.t)} 萬${tag(d)}`).join('<br>')}${up!=null?`<br>這次開價比最近一次${up>=0?'高':'低'} ${Math.abs(up).toFixed(0)}%。`:''}<br><small>${prior!=null?'最近一次成交已算進估價，占一半權重。':sure?'最近一次成交只供對照：測試時，超過一年的大樓成交、預售簽約和特殊交易直接算進去反而較不準。':'只有路名，是依樓層、坪數和年份對到的，所以只供對照。測試時約八成對到的是同一戶，請向仲介確認門牌。'}</small>${opts}</div>`}
 const NUI={substation:'變電所',tower:'高壓電塔',line:'高壓電線',waste:'垃圾或回收場',gas:'加油站',funeral:'殯葬設施或業者',temple:'宮廟',night:'KTV 或夜店',industry:'工業用地'};
