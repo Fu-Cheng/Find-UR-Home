@@ -5,7 +5,7 @@ const SIZES={'det.ort':4896928,'rec.onnx':16559278,'dict.txt':74014},ALL=Object.
 let got=0,ready=null;
 async function load(name){
   const url=new URL(name,self.location.href).href;let store=null;
-  try{store=await caches.open('ppocrv5-1');const hit=await store.match(url);if(hit){got+=SIZES[name];return new Uint8Array(await hit.arrayBuffer())}}catch{}
+  try{store=await caches.open('ppocrv5-1');const old=(await store.keys()).find(k=>k.url.endsWith('/ocr/'+name)),hit=old&&await store.match(old);if(hit){got+=SIZES[name];return new Uint8Array(await hit.arrayBuffer())}}catch{}
   const r=await fetch(url);if(!r.ok)throw Error('download '+name);
   const rd=r.body.getReader(),parts=[];let n=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;got+=value.length;postMessage({load:Math.min(1,got/ALL)})}

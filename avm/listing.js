@@ -20,11 +20,11 @@ function parseListing(raw){
   const n=(l,r)=>{const m=field(l,r);return m?val(m[1]):null},area=new RegExp(NUM+' ?坪(?!數)'),any=re=>{for(const o of L){const m=o.text.match(re);if(m)return m}return null};
   const o={};
   // 地址
-  const city=any(/(新竹縣|新竹市|新北市|台北市|桃園市|苗栗縣|台中市|台南市|高雄市|基隆市)?(\S{1,3}?[區鄉鎮市])(?=[^\s,]{1,8}?[路街])/),RD=/([^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)(?:[東西南北]?[一二三四五六七八九十\d]+段)?(?:\d+巷)?(?:\d+弄)?(?:\d+(?:之\d+)?號)?)/;
-  let ad=null;for(const p of L){const m=p.text.match(/(?:竹北市|[區鄉鎮市])\s*(?:\S{1,3}里)?([^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)[^\s,()|]*)/);if(m){ad=m[1];break}}
+  const city=any(/(新竹縣|新竹市|新北市|台北市|桃園市|苗栗縣|台中市|台南市|高雄市|基隆市)?(\S{1,3}?[區鄉鎮市])(?=[^\s,]{1,8}?[路街])/),RD=/((?:縣(?=[民政]))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)(?:[東西南北]?[一二三四五六七八九十\d]+段)?(?:\d+巷)?(?:\d+弄)?(?:\d+(?:之\d+)?號)?)/;
+  let ad=null;for(const p of L){const m=p.text.match(/(?:竹北市|[區鄉鎮市])\s*(?:\S{1,3}里)?((?:縣(?=[民政]))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)[^\s,()|]*)/);if(m){ad=m[1];break}}
   if(!ad){const m=field(/地址|位置/,RD)||any(new RegExp('^'+RD.source));ad=m&&m[1]}
   if(ad){const m=ad.match(RD);o.address=(m?m[1]:ad)}
-  o.city=any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|[^\s縣市]{1,2}區)(?=\S*[路街])/)?.[1]||city?.[2]||(L.some(p=>/竹北/.test(p.text))?'竹北市':null);
+  o.city=any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|[^\s縣市]{1,2}區)(?=\S*[路街])/)?.[1]||city?.[2]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':null);
   // 總價：不是單價、車位、月付、降價，字最大的那個
   const pr=[];for(const [i,p] of L.entries()){for(const m of p.text.matchAll(new RegExp(NUM+' ?萬(?! ?[/每坪])','g'))){const v=val(m[1]),pre=p.text.slice(Math.max(0,m.index-6),m.index);if(v<100||/車位|月付|降|原價|省|單價|貸|自備|\d\/$/.test(pre))continue;pr.push({v,h:p.h*(/總價|售價|開價/.test(pre)?2:1),i})}}
   // 大字價錢和「萬」常被切成兩塊
@@ -49,6 +49,7 @@ function parseListing(raw){
   o.parking=!no&&!!(pk||o.pkPrice||/含車位|車位[: ]*有/.test(all));o.pkType=pk?/平面/.test(pk[0])?1:2:0;
   const pc=all.match(/(\d) ?個?車位|車位 ?(\d) ?個/);o.pkCount=o.parking?+(pc?.[1]||pc?.[2]||1)||1:0;
   if(o.parking&&o.pkCount===1&&/雙車位|雙平車|雙平面/.test(all))o.pkCount=2;
+  o.roof=/頂樓加蓋|頂加/.test(all)&&!/無頂樓加蓋|無頂加/.test(all);
   o.mez=/夾層|挑高/.test(all)&&!/無夾層/.test(all)?/夾層/.test(all):false;
   if(o.total&&o.parking&&o.pkArea==null&&o.main&&o.common){const v=o.total-o.main-o.common-(o.bal||0)-(o.aux||0);if(v/o.pkCount>=2&&v<=20*Math.max(2,o.pkCount))o.pkArea=Math.round(v*100)/100}
   if(!o.parking)o.pkArea=null;

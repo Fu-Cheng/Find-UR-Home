@@ -1,15 +1,14 @@
-// 竹北估價引擎：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
-const KX=101.05,KY=110.9;
-const dist=(x,y,a,b)=>Math.hypot((x-a)*KX,(y-b)*KY);
+// 估價引擎（竹北、板橋共用）：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
 const HAN='零一二三四五六七八九';
 const han=n=>{n=+n;const t=Math.floor(n/10),o=n%10;return (t<2?'':HAN[t])+(t?'十':'')+(o||!t?HAN[o]:'')};
 function normAddr(a){
-  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^(新竹縣)?(竹北市)?/,'');
+  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^(新竹縣|新北市)?(竹北市|板橋區)?/,'');
   a=a.replace(/(\d+)[-－](\d+)號/g,'$1之$2號').replace(/^[^路街道段巷弄]{1,3}里(\d+鄰)?/,'').replace(/\d+鄰/,'');
   return a.replace(/(\d+)段/g,(m,n)=>han(n)+'段').replace(/(\d+)(?=[路街])/g,(m,n)=>han(n));
 }
 const ST=/^(.+?[路街道](?:[東西南北]?[一二三四五六七八九十]+段|[東西南北]段)?(?:\d+巷)?(?:\d+弄)?)(?:(\d+)(?:之\d+)?號?)?/;
 function makeEngine({cfg,deals,trees,addr}){
+  const dist=(x,y,a,b)=>Math.hypot((x-a)*cfg.kx,(y-b)*cfg.ky);
   const streets=new Map(addr.map(r=>[r[0],r]));
   const D=deals.map(r=>({a:r[0],x:r[1],y:r[2],d:r[3],t:r[4],pg:r[5],fl:r[6],tf:r[7],kc:r[8],age:r[9],rm:r[10],npk:r[11],pre:r[12],mon:r[13],ty:r[14],ppe:r[15],lnd:r[16],u:r[17],B:r[18],imp:r[19],name:r[20]}));
   const forest={};for(const t of trees)(forest[t[0]]??=[]).push(t.slice(1));
@@ -55,16 +54,16 @@ function makeEngine({cfg,deals,trees,addr}){
     L.sort((a,b)=>b.w-a.w);const T=L.slice(0,15),s=T.reduce((v,o)=>v+o.w,0);
     return {cu:T.reduce((v,o)=>v+o.w*o.r.ty,0)/s+cfg.tiq,cw:Math.log(W),c1:T[0].w/s,list:L};
   }
-  const near=(o,x,y)=>Object.entries(o).map(([n,p])=>({n,km:dist(x,y,p[0],p[1])})).sort((a,b)=>a.km-b.km)[0];
+  const nearest=(o,x,y)=>Object.entries(o).map(([n,p])=>({n,km:dist(x,y,p[0],p[1])})).sort((a,b)=>a.km-b.km)[0];
   function parking(x,y,age,type){let s=0,w=0;for(const [a,b,p,g,t] of cfg.pk){if(type&&t!==type)continue;const k=Math.exp(-dist(x,y,a,b)/.25)*Math.exp(-Math.abs(g-(age??10))/6);s+=k*p;w+=k;}return w>1e-9?Math.round(s/w/5)*5:type===2?80:155;}
   // q: x,y,kc,pg(不含車位坪數),fl,tf,age,rm,npk,mez,com,lnd,ppe(車位總價)
   function estimate(q){
-    const c=comps(q),P=cfg.P,e=near(cfg.E,q.x,q.y),j=near(cfg.J,q.x,q.y);
-    const f={x:q.x,y:q.y,hsr:dist(q.x,q.y,...P.hsr),tra:dist(q.x,q.y,...P.tra),sci:dist(q.x,q.y,...P.sci),ic:Math.min(...cfg.IC.map(p=>dist(q.x,q.y,...p))),el:e.km,jh:j.km,
-      mon:cfg.mon,pg:q.pg,fl:q.fl,tf:q.tf,flr:q.fl&&q.tf?q.fl/q.tf:null,kc:q.kc,age:q.age,rm:q.rm||null,npk:q.npk,mez:q.mez?1:0,com:q.com?1:0,lp:q.kc===3?q.lnd:null,pre:0,cu:c.cu,cw:c.cw,c1:c.c1};
+    const c=comps(q),near=cfg.geo.map(g=>{const b=nearest(g.p,q.x,q.y);return {k:g.k,label:g.n,name:Object.keys(g.p).length>1&&!g.anon?b.n:null,km:b.km}});
+    const f={x:q.x,y:q.y,mon:cfg.mon,pg:q.pg,fl:q.fl,tf:q.tf,flr:q.fl&&q.tf?q.fl/q.tf:null,kc:q.kc,age:q.age,rm:q.rm||null,npk:q.npk,mez:q.mez?1:0,com:q.com?1:0,roof:q.roof?1:0,lp:q.kc===3?q.lnd:null,pre:0,...(cfg.nocu?.includes(q.kc)?{cu:null,cw:null,c1:null}:{cu:c.cu,cw:c.cw,c1:c.c1})};
+    for(const g of near)f[g.k]=g.km;
     const v=cfg.fn.map(k=>f[k]);const m=run(.5,v),lo=run(.1,v),hi=run(.9,v),Q=cfg.q[q.kc===0?0:q.kc===3?2:1];
     const l=m-Math.max(m-lo,.04)-Q,h=m+Math.max(hi-m,.04)+Q,T=u=>Math.exp(u)*q.pg+q.ppe;
-    return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,el:e,jh:j,thin:c.cw==null||c.cw<-1,
+    return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
   return {locate,buildings,guess,mid,estimate,parking,run,D,cfg};
