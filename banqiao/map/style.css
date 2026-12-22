@@ -146,3 +146,13 @@ body.touch #stick{display:block}
 .leaflet-popup-content .walk2,.leaflet-popup-content .far{border:1px solid #e6e8ee;background:#fff;border-radius:8px;padding:4px 8px;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .leaflet-popup-content .far{color:#98a2b3;border-style:dashed}
 .leaflet-popup-content .walk2 small,.leaflet-popup-content .far small{font-weight:500;color:#667085;font-size:11px}
+
+#caseBtn{border:0;background:#fff;color:#1d2330;border-radius:12px;padding:8px 12px;font-weight:700;box-shadow:0 2px 10px #0003;min-height:38px}
+#caseBtn[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+#caseBtn[hidden]{display:none}
+.cm{display:flex;flex-direction:column;align-items:center}
+.cm i{font-style:normal;width:30px;height:30px;display:grid;place-items:center;font-size:16px;background:#fff;border:3px solid var(--c);border-radius:8px;box-shadow:0 2px 5px #0005}
+.cm.ap i{border-style:dashed}
+.cm span{margin-top:2px;background:var(--c);color:#fff;font-weight:800;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px #0004}
+.cp .cs{color:#fff;font-size:11px;border-radius:6px;padding:0 6px;font-weight:700}
+@media (max-width:760px){#top{flex-wrap:wrap;max-width:calc(100vw - 24px)}#caseBtn,#fitHomes{padding:7px 10px;font-size:13px}}

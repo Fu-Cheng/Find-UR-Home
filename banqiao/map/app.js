@@ -359,5 +359,31 @@ drawHomes();
 let saved=null;try{saved=JSON.parse(localStorage.getItem(AREA.me))}catch(e){}
 placeMe(saved&&saved.length===2?saved:homes.length?[homes[0].lat,homes[0].lng]:AREA.start);
 if(!openHomeFromHash()){fitHomes();if(homes.length===1)setTimeout(()=>selectHome(homes[0]),50)}
+
+// ---------- new builds (預售・新成屋), read from the new-builds page's own data: ../../new/data/<area>.json ----------
+// Each case may carry id, x (lng), y (lat), rough (1 = only the road is known). Cases without x/y are not drawn.
+const caseL=L.layerGroup();let cases=[],caseOn=true;try{caseOn=localStorage.getItem('fuhCases')!=='0'}catch(e){}
+const CS={new:['最新開案','#7048e8'],pre:['預售中','#1c7ed6'],done:['新成屋','#0b7285'],slow:['半年沒新簽約','#868e96']};
+function casePopup(o){const st=CS[o.s]||['','#555'],nm=o.name||o.at||'建案';
+  return `<div class="hp cp"><b>${esc(nm)}</b> <span class="cs" style="background:${st[1]}">${st[0]}</span>${o.rough?' <span class="ap">大約位置</span>':''}<br>`+
+  `<span class="mu">${esc([o.name?o.at:'',o.by].filter(Boolean).join(' · '))}</span>`+
+  `<div class="hv"><div><small>簽約單價</small><b>${o.u?o.u.toFixed(1)+' 萬/坪':'—'}</b>${o.ur?`<small>${o.ur[0]}–${o.ur[1]}</small>`:''}</div><div><small>總價</small><b>${o.t?wan(o.t[0]).replace(' 萬','')+'–'+wan(o.t[1]):'—'}</b></div></div>`+
+  `<span class="mu">${o.hh?'共 '+o.hh+' 戶':''}${o.sold!=null?'・已登錄 '+o.sold+' 戶':''}</span>`+
+  `${walkBtn(L.latLng(o.y,o.x))}<div class="hb"><a href="../../new/#${encodeURIComponent(AREA.key)}" target="_blank" rel="noopener">新建案頁</a></div></div>`}
+function drawCases(){caseL.clearLayers();
+  for(const o of cases){const st=CS[o.s]||['','#555'];
+    const lab=o.u?o.u.toFixed(0)+' 萬/坪':(o.name||o.at||'').slice(0,6);
+    const ic=L.divIcon({className:'',html:`<div class="cm${o.rough?' ap':''}" style="--c:${st[1]}"><i>🏗</i><span>${esc(lab)}</span></div>`,iconSize:[30,44],iconAnchor:[15,34],popupAnchor:[0,-32]});
+    o._m=L.marker([o.y,o.x],{icon:ic,zIndexOffset:600,title:o.name||o.at||''}).bindPopup(()=>casePopup(o),{minWidth:220}).addTo(caseL)}
+  const b=$('#caseBtn');if(b){b.hidden=!cases.length;b.querySelector('span').textContent=cases.length;b.setAttribute('aria-pressed',caseOn)}
+  if(caseOn&&!map.hasLayer(caseL))caseL.addTo(map);if(!caseOn&&map.hasLayer(caseL))map.removeLayer(caseL)}
+(function(){const b=document.createElement('button');b.id='caseBtn';b.type='button';b.hidden=true;b.innerHTML='🏗 新建案 <span>0</span>';b.title='顯示或隱藏新建案';
+  const f=$('#fitHomes');f.parentNode.insertBefore(b,f.nextSibling);
+  b.onclick=()=>{caseOn=!caseOn;try{localStorage.setItem('fuhCases',caseOn?'1':'0')}catch(e){}drawCases()}})();
+function openCaseFromHash(){const m=location.hash.match(/case=([^&]+)/);if(!m)return false;let id;try{id=decodeURIComponent(m[1])}catch(e){return false}
+  const o=cases.find(x=>String(x.id)===id);if(!o)return false;if(!caseOn){caseOn=true;drawCases()}map.setView([o.y,o.x],18,{animate:false});setTimeout(()=>o._m.openPopup(),50);return true}
+fetch('../../new/data/'+encodeURIComponent(AREA.key)+'.json').then(r=>r.json()).then(d=>{
+  cases=(d.list||[]).filter(o=>isFinite(o.x)&&isFinite(o.y)&&o.x&&o.y);drawCases();openCaseFromHash()}).catch(()=>{});
+addEventListener('hashchange',openCaseFromHash);
 window.FUH={map,S,D,WK,update,drawHomes,walkFrom,fromStations};
 })();
