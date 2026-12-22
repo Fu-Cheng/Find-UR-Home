@@ -134,3 +134,15 @@ body.touch #stick{display:block}
 .hm span{font-size:13px;padding:2px 8px}
 #toast button{white-space:nowrap}
 .loc b{white-space:nowrap}
+.leaflet-popup-content .walk{margin-top:6px;border:0;background:#1d2330;color:#fff;border-radius:8px;padding:7px 12px;font-weight:800;font-size:14px;min-height:36px}
+.leaflet-popup-content .wi{color:#0f8a5f;font-weight:700;font-size:13px}
+.leaflet-popup-content .mu{color:#667085;font-size:12px}
+.hp .hb .walk{margin-top:0}
+
+.leaflet-popup-content .walk{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left}
+.leaflet-popup-content .walk small{font-weight:600;opacity:.8;font-size:12px}
+.leaflet-popup-content .wc{margin-top:6px}
+.leaflet-popup-content .alt{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.leaflet-popup-content .walk2,.leaflet-popup-content .far{border:1px solid #e6e8ee;background:#fff;border-radius:8px;padding:4px 8px;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.leaflet-popup-content .far{color:#98a2b3;border-style:dashed}
+.leaflet-popup-content .walk2 small,.leaflet-popup-content .far small{font-weight:500;color:#667085;font-size:11px}
