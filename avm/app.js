@@ -4,11 +4,28 @@ const IDS=['addr','kc','pt','age','area','rm','fl','tf','lnd','npk','pa','pp','a
 const top=Math.max(...A.acc.map(a=>a[1]));$('acc').innerHTML=A.acc.map(([n,v,c])=>`<span>${n}</span><i class="${v===top?'r':''}" style="width:${v/top*100}%"></i><span>${v}%（${c} 筆）</span>`).join('');
 const KIND=['大樓','華廈','公寓','透天'];
 function fail(m){$('say').textContent=m;$('res').innerHTML='';$('ctx').innerHTML='';$('same').innerHTML='';$('comps').innerHTML='';$('dock').hidden=true}
+// 地址寫的是哪一區：town 是支援的區，bad 是還不能估的地方，rest 是去掉「竹北」「板橋」簡稱後的地址
+const TOWNS=[A.town,...Object.keys(A.others)],only=x=>`這間在${x}，目前只能估${TOWNS.join('和')}。`;
+function place(text){
+  const t=text.replace(/臺/g,'台').replace(/\s/g,'').replace(/^(台灣(省)?)?\d{0,6}/,''),c=(t.match(/^([台新桃高基嘉苗彰南雲屏宜花澎金連][^路街道段\d][縣市])/)||[])[1]||'',r=t.slice(c.length);
+  const w=(r.match(/^([^路街道段巷弄號\d]{1,3}?[區鄉鎮市])(?=.)/)||[])[1]||'',full=TOWNS.includes(w)&&(!c||/新北市|新竹縣/.test(c));
+  if(full)return {town:w,rest:text};
+  const l=!c&&E?.locate(t);if(l&&!l.missing)return {rest:text};
+  if(w||(c&&!/新北市|新竹縣/.test(c)))return {bad:c+w,rest:text};
+  const s=TOWNS.find(n=>r.startsWith(n.slice(0,-1))&&r.length>n.length-1);
+  return s?{town:s,rest:r.slice(s.length-1)}:{rest:r}}
+function go(town,q){try{localStorage.setItem('avm-handoff',JSON.stringify({...q,city:town}));location.href=A.others[town];return true}catch{note(`這間在${town}，請回首頁選${town}再估一次。`,1);return false}}
+const roads={};async function elsewhere(street){ // 這一區沒有的路，到其他支援的區找
+  for(const t in A.others){try{roads[t]??=new Set((await (await fetch(A.others[t]+'data/addr.json')).json()).map(r=>r[0]));if(roads[t].has(street))return t}catch(x){console.error(x)}}return null}
+async function settle(){ // 地址打完才換區，避免打到一半跳頁
+  const text=$('addr').value.trim();if(!E||!text)return;const p=place(text);let t=p.town;
+  if(!t&&!p.bad){const l=E.locate(p.rest);if(l?.missing)t=await elsewhere(l.street)}
+  if(t&&t!==A.town&&$('addr').value.trim()===text)go(t,{form:state()})}
 function calc(){
   const kc=+$('kc').value,npk=num('npk')||0;$('roofw').hidden=!(A.roof&&kc>=2);
   document.querySelectorAll('.land').forEach(e=>e.hidden=kc!==3);document.querySelectorAll('.fl').forEach(e=>e.hidden=kc===3);document.querySelectorAll('.pk').forEach(e=>e.hidden=!npk||kc===3);
   if(!E)return;
-  const text=$('addr').value.trim();let far=false,msg='',bad=false,road=null,L=text?E.locate(text):null;$('pick').innerHTML='';
+  const text=$('addr').value.trim();let far=false,msg='',bad=false,road=null,P=text?place(text):null,off=P&&(P.bad||P.town&&P.town!==A.town),L=text&&!off?E.locate(P.rest):null;$('pick').innerHTML='';
   if(L&&!L.missing&&L.no==null&&$('pre').checked){L=E.mid(L.street);far=true;msg='預售屋還沒有門牌，用路段中間的位置估。'}
   else if(L&&!L.missing&&L.no==null){
     const B=E.buildings(L.street),st=L.street,age0=num('age'),tf0=num('tf'),pg0=(num('area')||0)-(npk&&kc!==3?num('pa')??9.5*npk:0);
@@ -19,6 +36,7 @@ function calc(){
     B.forEach(b=>{const x=document.createElement('button');x.type='button';x.setAttribute('aria-pressed',b.k===use);x.innerHTML=`${esc(b.k)}<small>${b.tf??'?'} 層${KIND[b.kc]}${b.age!=null?`，${b.age} 年`:''}，${b.n} 筆</small>`;
       x.onclick=()=>{chosen=b.k;unit='';if(tf0==null&&b.tf){$('tf').value=b.tf;$('kc').value=b.kc}if(age0==null&&b.age!=null)$('age').value=b.age;changed()};$('pick').append(x)})}
   else if(L&&L.missing){msg=`${A.name}門牌裡找不到「${L.street}」。`+(L.hint.length?`是不是${L.hint.join('、')}？`:'請確認路名。');bad=true}
+  else if(off){msg=P.bad?only(P.bad):`這間在${P.town}，地址輸入完會自動換過去。`;bad=true}
   else if(!L&&text){msg='看不懂這個地址，請輸入路名加門牌號，例如 文興路一段100號。';bad=true}
   else if(L)msg=L.exact?'已找到門牌位置。':`沒有完全相同的門牌，用 ${L.near} 號的位置估。${L.far?'距離較遠，結果較不準。':''}`;
   $('loc').textContent=msg;$('loc').className=bad?'err':'mut';
@@ -104,7 +122,7 @@ const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;dock()});io.obser
 $('dock').onclick=()=>$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 const state=()=>Object.fromEntries(IDS.map(i=>[i,CK.includes(i)?$(i).checked:$(i).value]).concat([['chosen',chosen],['unit',unit]]));
 const put=s=>{chosen=s.chosen||'';unit=s.unit||'';IDS.forEach(i=>{if(i in s)CK.includes(i)?$(i).checked=!!s[i]:$(i).value=s[i]})};
-$('addr').addEventListener('input',()=>{chosen='';unit=''});
+$('addr').addEventListener('input',()=>{chosen='';unit=''});$('addr').addEventListener('change',settle);
 function note(t,err){$('ist').textContent=t;$('ist').className=err?'err':''}
 let shots=[]; // 截圖只留在記憶體裡
 const F=[['price','開價（萬，含車位）','dec'],['address','地址','text'],['total','權狀總坪數（含車位）','dec'],['age','屋齡（年）','dec'],['floor','所在樓層','num'],['floors','總樓層','num'],['type','型態','sel'],['rooms','幾房','num'],['pkCount','車位數','num'],['pkPrice','車位總價（萬）','dec'],['pkArea','車位坪數','dec'],['pkType','車位型態','sel']];
@@ -138,16 +156,17 @@ function judge(o,v){
   if(E&&o.city===A.town&&v.address&&R.address.s==='read'&&v.presale){const l=E.locate(v.address);if(!l||l.missing)g('address','ask','找不到這條路，請確認路名')}
   if(R.price.s!=='miss'&&o.pkSeparate&&pk&&!v._price)g('price','ask','截圖寫不含車位，已加上車位價，請確認');
   return R}
-function review(o){ // 讀完直接填表、估價
+async function review(o){ // 讀完直接填表、估價
+  if(!o.city&&o.address){const p=place(o.src.address?.[0]?.text||o.address);if(p.bad)return note(only(p.bad),1);const l=E?.locate(o.address);o.city=p.town||(l?.missing?await elsewhere(l.street):null)}
   const got=[o.price,o.total,o.age??(o.presale||null),o.floors,o.address].filter(v=>v!=null).length;
   if(got<2)return note('這張讀不出物件資料。請截到有總價、坪數、屋齡和樓層的畫面，再選一次。',1);
-  if(o.city&&o.city!==A.town&&!A.others[o.city])return note(`這間在${o.city}，目前只能估竹北市和板橋區。`,1);
+  if(o.city&&o.city!==A.town&&!A.others[o.city])return note(only(o.city),1);
   const v={price:o.price==null?'':o.pkSeparate&&o.pkPrice?o.price+o.pkPrice:o.price,address:o.address||'',total:o.total??'',age:o.age??'',floor:o.floor??'',floors:o.floors??'',type:String(kindOf(o)),rooms:o.rooms??'',pkCount:o.parking?o.pkCount:0,pkPrice:o.pkPrice??'',pkArea:o.pkArea??'',pkType:String(o.pkType||0),presale:!!o.presale};
   const R=judge(o,v),ps=o.prices.filter(p=>p.kind!=='車位價');
   if(R.price.s==='read'&&ps.length>1)R.price={s:'ask',m:'截圖上有好幾個價格，不對的話點選開價'};
   const flags=F.filter(([k])=>/ask|miss/.test(R[k].s)&&!(k==='floor'&&+v.type===3)).map(([k])=>({k,m:R[k].m,pic:crop(o.src[k==='pkCount'||k==='pkType'?'parking':k])?.toDataURL('image/jpeg',.85)||'',opts:k==='price'?ps.filter(p=>p.v!==+v.price).slice(0,3).map(p=>[p.v,p.kind]):[]}));
   const q={...v,city:o.city,roof:o.roof,mez:o.mez,land:o.land,flags,ok:F.filter(([k])=>R[k].s==='ok').map(f=>f[0])};shots=[];
-  if(o.city&&o.city!==A.town){try{localStorage.setItem('avm-handoff',JSON.stringify(q));location.href=A.others[o.city];return}catch{return note(`這間在${o.city}，請按最上面切換後再選一次截圖。`,1)}}
+  if(o.city&&o.city!==A.town)return go(o.city,q);
   fill(q)}
 function crop(boxes){ // 從截圖剪出這一欄的位置，連同左右一點空間
   const b=(boxes||[]).filter(p=>shots[p.page]);if(!b.length)return null;const pg=b[0].page,B=b.filter(p=>p.page===pg),h=Math.max(...B.map(p=>p.h));
@@ -185,7 +204,7 @@ function ocr(images){return new Promise((ok,no)=>{
   wk.postMessage({images:images.map(({shot,...i})=>i)},images.map(i=>i.data.buffer))})}
 $('shot').addEventListener('change',async e=>{
   const files=[...e.target.files].slice(0,4);if(!files.length||busy)return;busy=true;$('shot').disabled=true;note('正在準備辨識…');prog(0);
-  try{const im=[];for(const f of files)im.push(...await pixels(f));const items=await ocr(im);shots=im.filter(i=>i.shot).map(i=>i.shot);review(parseListing(items))}
+  try{const im=[];for(const f of files)im.push(...await pixels(f));const items=await ocr(im);shots=im.filter(i=>i.shot).map(i=>i.shot);await review(parseListing(items))}
   catch(x){console.error(x);note(/download|fetch|network|Load failed/i.test(x.message)?'模型沒有下載成功，請確認網路後再試一次。':'這張圖辨識失敗，請換一張，或改貼物件頁的文字。',1)}
   finally{busy=false;$('shot').disabled=false;$('shot').value='';prog(null)}
 });
@@ -200,6 +219,6 @@ $('reset').onclick=()=>{cname='';mark();chosen='';unit='';note('');IDS.forEach(i
 const start=d=>{let s=d&&d.addr!=null?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(A.key))}catch{}if(s){put(s);$('eg').hidden=true}calc()};
 start();
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
-Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town)fill(h);else calc();
+Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';changed()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
   const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }
