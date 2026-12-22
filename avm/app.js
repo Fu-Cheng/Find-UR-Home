@@ -125,7 +125,7 @@ function context(L,q,door,one){
   else h+=row('建商和營造廠',`<p>${A.nobld||'新竹縣的建照資料目前連不上，還不能自動帶入。'}請向仲介要使用執照影本，上面的起造人通常是建商，承造人是營造廠。</p>`);
   h+='<p class="mut">甲、乙、丙等是營造廠的法定登記等級，看資本額、年資和承攬業績，不是施工品質的分數。建商沒有官方等級，所以用它蓋過的房子賣得比附近高或低來看。營造廠現在的等級可在 <a href="https://cloudbm.cpami.gov.tw/CPTL/" target="_blank" rel="noopener">國土管理署</a> 查。</p>';
   $('ctx').innerHTML=h}
-let seen=false;const dock=()=>{$('dock').hidden=seen||document.body.classList.contains('away')||!$('dk').textContent||!$('res').innerHTML};
+let seen=false;const dock=()=>{$('dock').hidden=seen||document.body.classList.contains('listing')||document.body.classList.contains('away')||!$('dk').textContent||!$('res').innerHTML};
 const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;dock()});io.observe($('out'));
 $('dock').onclick=()=>$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 const state=()=>Object.fromEntries(IDS.map(i=>[i,CK.includes(i)?$(i).checked:$(i).value]).concat([['chosen',chosen],['unit',unit],['nm',typed],['sn',shotName],['cur',cur]]));
@@ -214,7 +214,7 @@ function fill(q){typed=null;shotName=q.community||'';
   if(q.commAddr)unitDoor(q);
   const kc=+q.type,npk=+q.pkCount||0;chosen='';unit='';
   const w={addr:q.address,kc,pt:npk?q.pkType:0,age:q.age,area:q.total,rm:q.rooms,fl:kc===3?'':q.floor,tf:q.floors,lnd:kc===3?q.land??'':'',npk,pa:npk?q.pkArea:'',pp:npk?q.pkPrice:'',ask:q.price,mez:q.mez,roof:q.roof,pre:q.presale};
-  IDS.forEach(i=>{if(CK.includes(i))$(i).checked=!!w[i];else $(i).value=w[i]??''});again();mark(q.flags,q.ok);changed();render();note('已填進表格並估價。');$('out').scrollIntoView({block:'start'})}
+  IDS.forEach(i=>{if(CK.includes(i))$(i).checked=!!w[i];else $(i).value=w[i]??''});again();mark(q.flags,q.ok);listing=false;changed();render();note('已填進表格並估價。');$('out').scrollIntoView({block:'start'})}
 async function pixels(f){ // 縮到寬 1200 左右，太長的截圖切段
   const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();
   const k=Math.min(1,1200/im.naturalWidth),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k),step=H<=3000?3000:2400,out=[];
@@ -246,7 +246,8 @@ let seenNow=null,track=false,cur=null,at=null,tm=0,pend=null,draft=null; // cur�
 const readH=()=>{let r=null;try{r=localStorage.getItem(HOMES);const a=JSON.parse(r||'[]');return Array.isArray(a)?a.filter(h=>h&&typeof h.id==='string'):[]}catch{if(r)try{localStorage.setItem(HOMES+'.bad',r)}catch{}return []}}; // 讀不懂時先留一份原文，才不會被蓋掉
 const writeH=H=>{while(H.length>200){const bare=H.filter(h=>!h.vote&&!h.note),P=bare.length?bare:H;H.splice(H.indexOf(P.reduce((m,h)=>h.t<m.t?h:m)),1)} // 滿了先刪沒評價、沒註解的
   try{localStorage.setItem(HOMES,JSON.stringify(H))}catch(x){console.error(x);toast('手機空間不足，剛剛的修改沒有存到。');return false}dispatchEvent(new Event('fuh-homes'));return true};
-const newest=H=>H.filter(h=>h.area===AR).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0),homeAddr=n=>n.L.street+(n.L.no&&!n.far?n.L.no+'號':''),homeId=n=>[AR,homeAddr(n),n.fl??'',n.area].join('|');
+// 這一區的順序：還沒排過的新房子在最前面（新到舊），其他照自己拖曳的順序 pos
+const newest=H=>H.filter(h=>h.area===AR).sort((a,b)=>(a.pos??-1)-(b.pos??-1)||(a.t<b.t?1:a.t>b.t?-1:0)),homeAddr=n=>n.L.street+(n.L.no&&!n.far?n.L.no+'號':''),homeId=n=>[AR,homeAddr(n),n.fl??'',n.area].join('|');
 const formOf=()=>{const {cur:_,...f}=state();return f},saveState=()=>{try{localStorage.setItem(A.key,JSON.stringify(state()))}catch{}};
 const later=()=>{clearTimeout(tm);tm=setTimeout(keep,700)},flush=()=>{if(tm)keep();slides.forEach(s=>s.save?.())};
 function keep(){
@@ -273,14 +274,40 @@ function show(id){ // 換到某一張
   if(id==null&&draft){const d=draft;draft=null;load(d,null);track=true}else if(h&&id!==cur&&can(h))load(h.form,id);
   render()}
 
-const out=$('out'),roofEl=out.querySelector('.roof'),live=document.createElement('div'),more=document.createElement('div'),holder=document.createElement('div'),deck=document.createElement('div'),bar0=document.createElement('div'),bk=document.createElement('div'),tst=document.createElement('div');
-more.id='more';holder.hidden=true;deck.id='deck';bar0.className='where';bk.className='bk';tst.id='toast';tst.hidden=true;tst.setAttribute('role','status');
+const out=$('out'),roofEl=out.querySelector('.roof'),live=document.createElement('div'),more=document.createElement('div'),holder=document.createElement('div'),deck=document.createElement('div'),bar0=document.createElement('div'),bk=document.createElement('div'),list=document.createElement('ul'),tst=document.createElement('div');
+more.id='more';list.id='homes';holder.hidden=true;deck.id='deck';bar0.className='where';bk.className='bk';tst.id='toast';tst.hidden=true;tst.setAttribute('role','status');
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');live.append($('chk'),$('who'),$('say'),$('res'));holder.append(live,more);
-bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button>';
+bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button><button type="button" class="mode"></button>';
 bk.innerHTML='<button type="button">匯出備份</button><label>匯入備份<input type="file" accept=".json,application/json,text/plain"></label><button type="button">帶到別的瀏覽器</button><p></p>';
 const INAPP=/iPhone|iPad|Android/.test(navigator.userAgent)&&(/; wv\)/.test(navigator.userAgent)||/iPhone|iPad/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent))&&!navigator.standalone;
-out.replaceChildren(bar0,deck,bk,holder);document.body.append(tst);
+out.replaceChildren(bar0,deck,list,bk,holder);document.body.append(tst);
 const slides=new Map();let order=[];
+// 列表：像播放清單，點一間打開，長按（或按住右邊的把手）上下拖曳排序
+let listing=false,drag=null;try{listing=localStorage.getItem('fuh.view')==='list'}catch{}
+function mode(v){listing=v;try{localStorage.setItem('fuh.view',v?'list':'card')}catch{}render()}
+bar0.querySelector('.mode').onclick=()=>{flush();mode(!listing)};
+function rows(H){
+  if(drag)return;list.innerHTML=H.map(h=>{const d=h.price?Math.round((h.price/h.est-1)*100):null,n=h.name||h.addr;
+    return `<li data-id="${esc(h.id)}"${h.id===at?' class="on"':''}><button type="button" class="go"><b>${h.vote===1?'👍 ':h.vote===-1?'👎 ':''}${esc(n)}</b><span>${esc([h.name?h.addr:'',h.floor?String(h.floor).split('/')[0]+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join('，'))}</span>${h.note?`<span class="nt">${esc(h.note)}</span>`:''}</button><div class="pr"><b>${nf(h.est)}<small>萬</small></b>${d==null?'':`<span>${d?`開價${d>0?'高':'低'} ${Math.abs(d)}%`:'開價差不多'}</span>`}</div><button type="button" class="grip" aria-label="移動${esc(n)}，按上下鍵也可以"></button></li>`}).join('')}
+function saveOrder(){const ids=[...list.children].map(e=>e.dataset.id),H=readH(),pt=new Date().toISOString();for(const h of H){const i=ids.indexOf(h.id);if(i>=0){h.pos=i;h.pt=pt}}writeH(H);render()}
+const slideTo=(e,dy)=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:160,easing:'ease-out'})};
+function follow(){ // 只搬旁邊的列，不搬手指按著的那一列，iPhone 才不會中斷觸控
+  const {li,off}=drag,y=drag.y-off;let top=list.getBoundingClientRect().top+li.offsetTop;
+  for(;;){const p=li.previousElementSibling,n=li.nextElementSibling,L=list.getBoundingClientRect().top;
+    if(p&&y<L+p.offsetTop+p.offsetHeight/2){const h=li.offsetHeight;li.after(p);slideTo(p,-h)}else if(n&&y+li.offsetHeight>L+n.offsetTop+n.offsetHeight/2){const h=li.offsetHeight;li.before(n);slideTo(n,h)}else break}
+  top=list.getBoundingClientRect().top+li.offsetTop;li.style.transform=`translateY(${y-top}px)`}
+function lift(p){drag=p;p.li.classList.add('drag');p.off=p.y-p.li.getBoundingClientRect().top;navigator.vibrate?.(10);
+  const tick=()=>{if(drag!==p)return;const v=p.y<90?-1:p.y>innerHeight-90?1:0;if(v){const y=scrollY;scrollBy({top:v*7,behavior:'instant'});if(scrollY!==y)follow()}requestAnimationFrame(tick)};tick()}
+let press=null,moved=0;
+list.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li||e.button||press)return;const p=press={li,id:e.pointerId,x:e.clientX,y:e.clientY,y0:e.clientY};
+  if(e.target.closest('.grip')){e.preventDefault();try{li.setPointerCapture(e.pointerId)}catch{}lift(p)}else p.t=setTimeout(()=>{if(press===p){try{li.setPointerCapture(e.pointerId)}catch{}lift(p)}},350)});
+const at2=e=>press&&press.id===e.pointerId;
+list.addEventListener('pointermove',e=>{if(!at2(e))return;if(!drag){if(Math.hypot(e.clientX-press.x,e.clientY-press.y0)>8){clearTimeout(press.t);press=null}return}drag.y=e.clientY;follow()});
+const drop=e=>{if(!at2(e))return;clearTimeout(press.t);const d=drag;press=drag=null;if(!d)return;moved=Date.now();d.li.classList.remove('drag');d.li.style.transform='';saveOrder()};
+list.addEventListener('pointerup',drop);list.addEventListener('pointercancel',drop);
+list.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});list.addEventListener('contextmenu',e=>e.preventDefault());
+list.addEventListener('click',e=>{const li=e.target.closest('li');if(!li||Date.now()-moved<350||e.target.closest('.grip'))return;const id=li.dataset.id;listing=false;try{localStorage.setItem('fuh.view','card')}catch{}if(id===at)render();else show(id);out.scrollIntoView({block:'start'})});
+list.addEventListener('keydown',e=>{if(!e.target.closest('.grip')||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const li=e.target.closest('li'),up=e.key==='ArrowUp',o=up?li.previousElementSibling:li.nextElementSibling;if(!o)return;up?o.before(li):o.after(li);const id=li.dataset.id;saveOrder();[...list.children].find(x=>x.dataset.id===id)?.querySelector('.grip').focus()});
 function slide(id){
   const el=document.createElement('div');el.className='sl';el.setAttribute('role','group');
   el.innerHTML='<div class="tag"><div class="top"></div><div class="mine"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del">移除</button></div><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea></div><div class="bot"></div></div>';
@@ -312,9 +339,10 @@ function render(){
     else{s.top.innerHTML=brief(h);s.bot.innerHTML=h.form?'':'<p class="mut">這間是之前估的，再放一次截圖，就能看完整分析。</p>'}
     s.el.setAttribute('aria-label',h?h.name||h.addr:'目前這間');s.el.inert=id!==at;dress(id,h)}
   order=ids;const n=ids.indexOf(at),k=H.findIndex(h=>h.id===at);deck.classList.toggle('one',ids.length<2);bar0.hidden=ids.length<2;bar0.children[1].textContent=k<0?`共 ${H.length} 間`:`${k+1} / ${H.length}`;bar0.children[2].disabled=n<=0;bar0.children[3].disabled=n>=ids.length-1;
-  document.body.classList.toggle('away',!H0||at!==(cur??null));const all=readH().length;bk.firstChild.hidden=bk.children[2].hidden=!all;bk.lastChild.textContent=INAPP&&all?'這是 App 裡的瀏覽器，關掉後紀錄可能不會留著。按「帶到別的瀏覽器」，再到 Safari 貼上打開。':all&&!H.length?`這一區還沒有紀錄，其他區有 ${all} 間。`:'';dock();const x=spot(at);if(Math.abs(deck.scrollLeft-x)>1)deck.scrollTo({left:x,behavior:'instant'})}
+  if(listing&&H.length<2)listing=false;document.body.classList.toggle('listing',listing);deck.hidden=listing;list.hidden=!listing;bar0.children[2].hidden=bar0.children[3].hidden=listing;bar0.children[4].textContent=listing?'卡片':'列表';bar0.children[4].hidden=H.length<2;if(listing){bar0.children[1].textContent=`${H.length} 間`;rows(H)}else list.innerHTML='';
+  document.body.classList.toggle('away',!H0||at!==(cur??null));const all=readH().length;bk.firstChild.hidden=bk.children[2].hidden=!all;bk.lastChild.textContent=INAPP&&all?'這是 App 裡的瀏覽器，關掉後紀錄可能不會留著。按「帶到別的瀏覽器」，再到 Safari 貼上打開。':all&&!H.length?`這一區還沒有紀錄，其他區有 ${all} 間。`:'';dock();if(listing)return;slides.forEach(s=>s.grow());const x=spot(at);if(Math.abs(deck.scrollLeft-x)>1)deck.scrollTo({left:x,behavior:'instant'})}
 const spot=id=>{const e=slides.get(id)?.el;return e?Math.max(0,Math.min(deck.scrollWidth-deck.clientWidth,e.offsetLeft-deck.offsetLeft-(deck.clientWidth-e.offsetWidth)/2)):0};
-let st=0;deck.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const x=deck.scrollLeft,id=order.reduce((m,i)=>Math.abs(spot(i)-x)<Math.abs(spot(m)-x)?i:m,order[0]);if(id===at||Math.abs(spot(id)-x)>4)return;show(id);if(out.getBoundingClientRect().bottom<160)out.scrollIntoView({block:'start'})},110)},{passive:true});
+let st=0;deck.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{if(listing)return;const x=deck.scrollLeft,id=order.reduce((m,i)=>Math.abs(spot(i)-x)<Math.abs(spot(m)-x)?i:m,order[0]);if(id===at||Math.abs(spot(id)-x)>4)return;show(id);if(out.getBoundingClientRect().bottom<160)out.scrollIntoView({block:'start'})},110)},{passive:true});
 const step=d=>{const id=order[order.indexOf(at)+d];if(id!==undefined)deck.scrollTo({left:spot(id),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
 bar0.children[2].onclick=()=>step(-1);bar0.children[3].onclick=()=>step(1);
 addEventListener('resize',()=>{deck.scrollTo({left:spot(at),behavior:'instant'})});
@@ -335,7 +363,7 @@ function safeHome(h){ // 匯入的檔案只收認得的欄位
   const s=(v,n=200)=>typeof v==='string'?v.slice(0,n):'',d=v=>v!=null&&v!==''&&isFinite(v)?+v:null,iso=v=>isNaN(Date.parse(v))?'':new Date(v).toISOString();
   if(!h||typeof h.id!=='string'||!h.id||!/^[a-z]+$/.test(h.area)||d(h.lat)==null||d(h.lng)==null||d(h.est)==null||d(h.lo)==null||d(h.hi)==null)return null;
   const f=h.form&&typeof h.form==='object'?Object.fromEntries([...IDS,'chosen','unit','nm','sn'].filter(k=>['string','number','boolean'].includes(typeof h.form[k])).map(k=>[k,typeof h.form[k]==='string'?h.form[k].slice(0,200):h.form[k]])):null;
-  return {id:s(h.id),area:h.area,lat:+h.lat,lng:+h.lng,approx:!!h.approx,addr:s(h.addr),name:s(h.name),floor:s(h.floor),ping:d(h.ping),price:d(h.price),est:+h.est,lo:+h.lo,hi:+h.hi,unit:d(h.unit),t:iso(h.t)||new Date().toISOString(),url:/^https:\/\//.test(h.url)?s(h.url,500):'',vote:[1,-1].includes(h.vote)?h.vote:0,note:s(h.note,5000),mt:iso(h.mt),...(f&&f.addr!=null?{form:f}:{})}}
+  return {id:s(h.id),area:h.area,lat:+h.lat,lng:+h.lng,approx:!!h.approx,addr:s(h.addr),name:s(h.name),floor:s(h.floor),ping:d(h.ping),price:d(h.price),est:+h.est,lo:+h.lo,hi:+h.hi,unit:d(h.unit),t:iso(h.t)||new Date().toISOString(),url:/^https:\/\//.test(h.url)?s(h.url,500):'',vote:[1,-1].includes(h.vote)?h.vote:0,note:s(h.note,5000),mt:iso(h.mt),...(d(h.pos)!=null&&iso(h.pt)?{pos:d(h.pos),pt:iso(h.pt)}:{}),...(f&&f.addr!=null?{form:f}:{})}}
 bk.querySelector('input').onchange=async e=>{const file=e.target.files[0];if(!file)return;let L;
   try{const j=JSON.parse(await file.text());L=(Array.isArray(j)?j:j.homes).map(safeHome).filter(Boolean)}catch{L=[]}finally{e.target.value=''}
   if(!L.length)return toast('這個檔案不是這裡匯出的備份。');bring(L)};
@@ -350,7 +378,7 @@ async function brought(){const m=location.hash.match(/^#bring=([\w-]+)$/);if(!m)
   L.length?bring(L):toast('這個連結不完整，請回原本的瀏覽器重新複製。')}
 function bring(L){flush();
   const H=readH();let add=0,up=0;for(const n of L){const i=H.findIndex(h=>h.id===n.id);if(i<0){H.push(n);add++;continue}
-    const o=H[i],M=(n.mt||'')>(o.mt||'')?n:o,B=n.t>o.t?n:o,r={...o,...B,form:B.form||o.form||n.form,vote:M.vote||0,note:M.note||'',mt:M.mt||''};if(B===n||M===n)up++;H[i]=r}
+    const o=H[i],M=(n.mt||'')>(o.mt||'')?n:o,B=n.t>o.t?n:o,r={...o,...B,form:B.form||o.form||n.form,vote:M.vote||0,note:M.note||'',mt:M.mt||''},P=(n.pt||'')>(o.pt||'')?n:o;delete r.pos;delete r.pt;if(P.pt){r.pos=P.pos;r.pt=P.pt}if(B===n||M===n||P===n)up++;H[i]=r}
   if(!writeH(H))return;if(cur==null&&!track&&!draft){const f=newest(readH())[0];if(f){at=f.id;load(can(f)?f.form:BLANK(),can(f)?f.id:null)}}render();toast(add||up?`已匯入：新增 ${add} 間，更新 ${up} 間。`:'備份裡的房子這裡都有了。')}
 $('f').addEventListener('change',e=>{if(e.target.id==='addr'&&pend){ // 只有路名補上門牌算同一間，其他算新的一間
     const h=readH().find(x=>x.id===pend),a=h?.form&&E?.locate(h.form.addr),b=E?.locate($('addr').value.trim());if(a&&b&&a.no==null&&a.street===b.street){cur=pend;if(at==null)at=cur;render()}pend=null}
@@ -361,14 +389,14 @@ $('f').addEventListener('input',e=>{if(e.target.id==='pre')unflag('age');unflag(
 $('who').onclick=e=>{const c=e.target.dataset?.c;if(c==='x'){typed='';changed()}else if(c==='e'){const s=e.target.parentElement;s.innerHTML='<label for="cne">社區：</label><input id="cne" type="text" enterkeyhint="done"><button type="button">好</button>';const n=$('cne'),old=cname;n.value=old;n.focus();n.select();n.onkeydown=k=>{if(k.key==='Enter'&&!k.isComposing)n.blur()};n.onblur=()=>{if(n.value.trim()!==old)typed=n.value.trim();changed()}}};
 $('ctx').addEventListener('change',e=>{if(e.target.id==='cn')changed()});
 $('ctx').addEventListener('input',e=>{if(e.target.id!=='cn')return;cname=typed=e.target.value.trim();const st=$('cn').dataset.st;$('cn1').href=find(st);$('cn2').href=find(st,1)});
-$('reset').onclick=()=>{flush();track=false;cur=null;pend=null;draft=null;at=null;typed=null;shotName='';mark();chosen='';unit='';note('');IDS.forEach(i=>{if(CK.includes(i))$(i).checked=false;else if(i!=='kc')$(i).value=i==='pt'?0:''});$('npk').value=0;changed();render();$('addr').focus()};
+$('reset').onclick=()=>{listing=false;flush();track=false;cur=null;pend=null;draft=null;at=null;typed=null;shotName='';mark();chosen='';unit='';note('');IDS.forEach(i=>{if(CK.includes(i))$(i).checked=false;else if(i!=='kc')$(i).value=i==='pt'?0:''});$('npk').value=0;changed();render();$('addr').focus()};
 function start(){ // 網址指定的那一間 → 上次停在的那間 → 這一區最近看過的 → 示範條件
   const H=newest(readH()),own=H.filter(can);let s=null,id=null;try{s=JSON.parse(localStorage.getItem(A.key))}catch{}
   try{id=decodeURIComponent(location.hash.match(/^#home=(.+)/)?.[1]||'')}catch{}if(id)history.replaceState(null,'',location.pathname+location.search);
-  const h=H.find(x=>x.id===id);if(h&&can(h))return load(h.form,at=h.id);
+  const h=H.find(x=>x.id===id);if(h)listing=false;if(h&&can(h))return load(h.form,at=h.id);
   if(s?.cur&&!H.some(x=>x.id===s.cur)||!s&&own.length){if(own.length)return load(own[0].form,at=own[0].id);s=BLANK()}
   if(s){put(s);$('eg').hidden=true;cur=s.cur??null;try{track=localStorage.getItem(HOMES)==null}catch{}}at=h?h.id:cur;calc()}
-start();render();brought();if(readH().length)navigator.storage?.persist?.().catch(()=>{});addEventListener('hashchange',()=>{brought();const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){render();show(id);out.scrollIntoView()}});
+start();render();brought();if(readH().length)navigator.storage?.persist?.().catch(()=>{});addEventListener('hashchange',()=>{brought();const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){listing=false;render();show(id);out.scrollIntoView()}});
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';again();changed();render()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
   const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
