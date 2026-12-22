@@ -80,8 +80,9 @@ function makeEngine({cfg,deals,trees,addr}){
   let CM=null,DK=null;
   const doorKey=a=>{const m=normAddr(a).match(ST);return m&&m[2]?m[1]+m[2]:null};
   const now12=r=>r.age==null?null:r.age+(cfg.mon-r.mon)/12;
+  const doorsOf=()=>DK??=new Map(D.filter(r=>!r.B).map(r=>[r,doorKey(r.a)]));
   function community(l,q){ // 門牌本身有成交就用它；沒有的話，找 45 公尺內、樓高和屋齡都相符的成交
-    if(!CM)return null;DK??=new Map(D.filter(r=>!r.B).map(r=>[r,doorKey(r.a)]));
+    if(!CM)return null;doorsOf();
     let k=l.street+l.no,sure=true;
     if(!hist?.[k]&&!CM.has(k)){sure=false;let b=null;for(const [r,d] of DK){if(!d||r.tf!==q.tf||q.age==null)continue;const e=dist(l.x,l.y,r.x,r.y),g=now12(r);if(e<=.045&&g!=null&&Math.abs(g-q.age)<=1&&!(b?.e<=e))b={e,d}}if(b)k=b.d}
     return {doors:new Set(CM.get(k)||[k]),sure};
@@ -100,7 +101,7 @@ function makeEngine({cfg,deals,trees,addr}){
   const events=st=>evs&&evs.filter(e=>st.startsWith(e[0]));
   const flagged=(c,skip)=>[...c.doors].flatMap(d=>(hist?.[d]||[]).filter(h=>h[7]&4).map(h=>({door:d,fl:h[1],d:day(h[4])}))).filter(h=>!skip||skip.door!==h.door||!skip.deals.some(x=>x.d===h.d));
   function outside(c,list,q){ // 附近其他社區：屋齡差 5 年內，同一個社區最多 2 筆
-    const seen={},out=[];for(const o of list){const r=o.r,d=DK.get(r);if(r.B||!d||c.doors.has(d)||q.age==null)continue;const g=now12(r);if(g==null||Math.abs(g-q.age)>5)continue;
+    doorsOf();const seen={},out=[];for(const o of list){const r=o.r,d=DK.get(r);if(r.B||!d||c.doors.has(d)||q.age==null)continue;const g=now12(r);if(g==null||Math.abs(g-q.age)>5)continue;
       const id=CM.get(d)?.[0]||d;if((seen[id]=(seen[id]||0)+1)>2)continue;out.push({...r,dk:o.dk,yrs:g,now:Math.exp(r.ty+cfg.tiq)});if(out.length===5)break;}
     return out;
   }
