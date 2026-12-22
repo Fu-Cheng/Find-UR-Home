@@ -43,6 +43,8 @@
     d.innerHTML = '<span></span><button type="button" style="border:0;border-radius:999px;background:#fff;color:#17607a;font:inherit;padding:4px 10px;cursor:pointer">登出</button>';
     d.firstChild.textContent = '👤 ' + me.user.username;
     d.lastChild.onclick = function () { flush(); fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).finally(function () { location.replace('/login/') }) };
-    document.body.appendChild(d);
+    var nav = document.querySelector('header nav');
+    if (nav) { d.style.cssText = 'display:inline-flex;gap:6px;align-items:center;font:inherit;font-size:13px;color:inherit;margin-left:6px'; d.lastChild.style.cssText = 'border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;padding:4px 10px;cursor:pointer'; nav.appendChild(d) }
+    else document.body.appendChild(d);
   });
 })();

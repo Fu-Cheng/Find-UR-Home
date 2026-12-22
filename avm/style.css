@@ -83,3 +83,10 @@ footer{max-width:1180px;margin:auto;padding:0 16px calc(96px + env(safe-area-ins
 @media(min-width:900px){.sw{padding:0 24px}header{padding:24px 24px 16px}header img{width:60px;height:60px;border-radius:14px}h1{font-size:34px}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 28px;align-items:start;padding:0 24px}.col{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}section{border-radius:18px;padding:28px 26px}.L{border-radius:18px}#imp{padding:14px 0 0}#out{padding:0 0 10px}#deck{margin:0;padding:0 14px 10px}#deck.one{padding:0 0 10px}.tag{padding:18px 26px 26px}.how{padding:8px 0}#dock{display:none}footer{padding:28px 24px 40px}}
 @media(prefers-reduced-motion:reduce){.up:active{transform:none}}
+/* 凹凹：FC 的賓士貓。坐在價牌的屋頂上、從上傳按鈕後面探頭 */
+.tag{position:relative;container-type:inline-size}
+.roof+.tag::before{content:"";position:absolute;right:13%;top:calc(-11cqw - 76px);width:64px;height:76px;background:url(../img/aoao-sit.svg) no-repeat center bottom/contain;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 3px #0003)}
+#imp .up{position:relative;margin-top:44px}
+#imp .up::before{content:"";position:absolute;left:50%;bottom:calc(100% - 14px);width:96px;height:85px;transform:translateX(-50%);background:url(../img/aoao-peek.svg) no-repeat center bottom/contain;pointer-events:none;filter:drop-shadow(0 3px 3px #0003)}
+@media (hover:hover){#imp .up:hover::before{animation:aoao .5s ease}}
+@keyframes aoao{40%{transform:translate(-50%,-6px)}}
