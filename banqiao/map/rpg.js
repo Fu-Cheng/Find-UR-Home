@@ -87,6 +87,8 @@ const RPG=L.Layer.extend({
             x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.lineTo(bx,by-h);x.lineTo(ax,ay-h);x.closePath();x.fill();x.strokeStyle='#0000001f';x.stroke()}}
         x.beginPath();x.moveTo(r[0]*k-ox,r[1]*k-oy-h);for(let i=2;i<r.length;i+=2)x.lineTo(r[i]*k-ox,r[i+1]*k-oy-h);x.closePath();
         x.fillStyle=pal[1][f.s%pal[1].length];x.fill();x.strokeStyle='#00000040';x.lineWidth=1;x.stroke()}}
+    // zoomed out, soften the town so the homes you looked up stand out
+    if(z<16.5){x.fillStyle=`rgba(255,255,255,${Math.min(.45,(16.5-z)*.3)})`;x.fillRect(0,0,sz.x,sz.y)}
   }
 });
 let layer=null;

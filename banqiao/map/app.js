@@ -10,21 +10,21 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // ---------- categories ----------
 const CAT={
   mrt:     {n:'捷運站',  e:'🚇',c:'#0070bd',g:1,z:11},
-  park:    {n:'公園',    e:'🌳',c:'#2b9348',g:1,z:14},
-  school:  {n:'學校',    e:'🏫',c:'#f08c00',g:1,z:14},
-  library: {n:'圖書館',  e:'📚',c:'#5b6ee1',g:1,z:14},
-  hospital:{n:'醫院',    e:'🏥',c:'#0b7285',g:1,z:14},
-  shop:    {n:'超市百貨',e:'🛒',c:'#1c7ed6',g:1,z:15},
-  market:  {n:'市場夜市',e:'🏮',c:'#e8a200',g:1,z:15},
-  sport:   {n:'運動場館',e:'🏊',c:'#12b886',g:1,z:15},
-  police:  {n:'警察消防',e:'👮',c:'#364fc7',g:1,z:16},
-  power:   {n:'變電所・高壓電',e:'⚡',c:'#c92a2a',g:0,z:14},
-  gas:     {n:'加油站',  e:'⛽',c:'#e8590c',g:0,z:14},
-  funeral: {n:'殯葬',    e:'⚱️',c:'#495057',g:0,z:15},
-  temple:  {n:'宮廟',    e:'🛕',c:'#a0522d',g:0,z:16},
-  waste:   {n:'垃圾回收', e:'🗑️',c:'#6b705c',g:0,z:14},
-  night:   {n:'KTV 卡拉OK',e:'🎤',c:'#ae3ec9',g:0,z:16},
-  industry:{n:'工廠工業區',e:'🏭',c:'#7f5539',g:0,z:13},
+  park:    {n:'公園',    e:'🌳',c:'#2b9348',g:1,z:16},
+  school:  {n:'學校',    e:'🏫',c:'#f08c00',g:1,z:16},
+  library: {n:'圖書館',  e:'📚',c:'#5b6ee1',g:1,z:16},
+  hospital:{n:'醫院',    e:'🏥',c:'#0b7285',g:1,z:16},
+  shop:    {n:'超市百貨',e:'🛒',c:'#1c7ed6',g:1,z:17},
+  market:  {n:'市場夜市',e:'🏮',c:'#e8a200',g:1,z:17},
+  sport:   {n:'運動場館',e:'🏊',c:'#12b886',g:1,z:17},
+  police:  {n:'警察消防',e:'👮',c:'#364fc7',g:1,z:17},
+  power:   {n:'變電所・高壓電',e:'⚡',c:'#c92a2a',g:0,z:16},
+  gas:     {n:'加油站',  e:'⛽',c:'#e8590c',g:0,z:16},
+  funeral: {n:'殯葬',    e:'⚱️',c:'#495057',g:0,z:17},
+  temple:  {n:'宮廟',    e:'🛕',c:'#a0522d',g:0,z:17},
+  waste:   {n:'垃圾回收', e:'🗑️',c:'#6b705c',g:0,z:16},
+  night:   {n:'KTV 卡拉OK',e:'🎤',c:'#ae3ec9',g:0,z:17},
+  industry:{n:'工廠工業區',e:'🏭',c:'#7f5539',g:0,z:15},
 };
 const MAPC={substation:'power',tower:'power',fire:'police'}; // data category -> chip
 const SUB={substation:'變電所',tower:'高壓電塔',fire:'消防隊',police:'警察',cemetery:'墓地'};
@@ -56,7 +56,7 @@ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString
 
 // ---------- map ----------
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
-const map=L.map('map',{zoomControl:false,minZoom:14,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
+const map=L.map('map',{zoomControl:false,minZoom:13,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
 map.attributionControl.setPrefix(false);if(!touch)L.control.zoom({position:'bottomleft'}).addTo(map);
 map.createPane('mask').style.zIndex=350;map.createPane('areas').style.zIndex=360;
 map.attributionControl.addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Overture Maps');
@@ -67,7 +67,7 @@ const D={fac:null,v:null,roads:null,bq:null,items:[]};
 const layers={};for(const k in CAT)layers[k]=L.layerGroup();
 const areaLayers={park:L.layerGroup(),school:L.layerGroup(),hospital:L.layerGroup(),industry:L.layerGroup(),power:L.layerGroup()};
 function icon(cat,size){const C=CAT[cat];return L.divIcon({className:'',html:`<div class="fi ${size||''}" style="background:${C.c}">${C.e}</div>`,iconSize:size==='big'?[34,34]:size==='sm'?[20,20]:[26,26]})}
-function popup(it){return `<b>${esc(it.n)}</b><br><span style="color:${CAT[it.c].c}">${CAT[it.c].g?'加分':'留意'} · ${esc(it.sub||CAT[it.c].n)}</span><br><span class="pd" data-i="${it.i}"></span><br><button type="button" class="walk" data-i="${it.i}" style="margin-top:6px;border:0;background:#1d2330;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700">走到這裡</button>`}
+function popup(it){return `<b>${esc(it.n)}</b><br><span style="color:${CAT[it.c].c}">${CAT[it.c].g?'加分':'留意'} · ${esc(it.sub||CAT[it.c].n)}</span><br><span class="pd" data-i="${it.i}"></span>`}
 
 Promise.all(['data/fac.json','data/villages.json','data/roads.json','data/banqiao.json'].map(u=>fetch(u).then(r=>r.json()))).then(([fac,v,roads,bq])=>{
   D.fac=fac;D.v=v.v.map(([n,c])=>({n,P:typeof c[0][0][0]==='number'?[c]:c}));D.bq=bq;
@@ -109,12 +109,12 @@ function build(){
     L.marker([lat,lng],{icon:ic,title:it.n,zIndexOffset:500}).bindPopup(()=>popup(it)).addTo(layers.mrt);
   }
   // 板橋車站 (台鐵・高鐵) shares the BL07 station
-  chips();zoomShow();stationsUI();
+  chips();zoomShow();
 }
 
 function zoomShow(){const z=map.getZoom();
   for(const k in CAT){const want=S.on[k]&&z>=CAT[k].z;if(want&&!map.hasLayer(layers[k]))layers[k].addTo(map);else if(!want&&map.hasLayer(layers[k]))map.removeLayer(layers[k])}
-  for(const k in areaLayers){const want=S.on[k]&&z>=12.5;if(want&&!map.hasLayer(areaLayers[k]))areaLayers[k].addTo(map);else if(!want&&map.hasLayer(areaLayers[k]))map.removeLayer(areaLayers[k])}
+  for(const k in areaLayers){const want=S.on[k]&&z>=15;if(want&&!map.hasLayer(areaLayers[k]))areaLayers[k].addTo(map);else if(!want&&map.hasLayer(areaLayers[k]))map.removeLayer(areaLayers[k])}
 }
 map.on('zoomend',zoomShow);
 
@@ -127,107 +127,19 @@ function chips(){const el=$('#chips');let h='';let g=-1;
   L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el);
 }
 
-// ---------- the walker ----------
+// ---------- the centre: a home you've looked up, or any point you tap ----------
 let meM=null,ring=null;
-function placeMe(ll){
-  S.me=L.latLng(ll);
-  if(!meM){meM=L.marker(S.me,{icon:L.divIcon({className:'',html:'<div class="me"><div class="sh"></div><svg viewBox="0 0 32 44" width="36" height="50"><g class="bd"><rect x="9" y="30" width="5" height="10" rx="2" fill="#2f3d5c"/><rect x="18" y="30" width="5" height="10" rx="2" fill="#2f3d5c"/><rect x="7" y="18" width="18" height="15" rx="5" fill="#c8442e"/><circle cx="16" cy="12" r="9" fill="#e0a985"/><path d="M7 11a9 9 0 0 1 18 0c-3-3-12-4-18 0z" fill="#2a1a14"/><g class="ey"><circle cx="12.5" cy="13" r="1.3" fill="#2b211c"/><circle cx="19.5" cy="13" r="1.3" fill="#2b211c"/></g></g></svg></div>',iconSize:[36,50],iconAnchor:[18,44]}),zIndexOffset:1000,interactive:false,keyboard:false}).addTo(map);
+function placeMe(ll,home){
+  S.me=L.latLng(ll);S.home=home||null;
+  if(!meM){meM=L.marker(S.me,{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:700,interactive:false,keyboard:false}).addTo(map);
     ring=L.circle(S.me,{radius:S.R,color:'#c92a2a',weight:1.5,opacity:.6,fillColor:'#c92a2a',fillOpacity:.04,dashArray:'4 6',interactive:false}).addTo(map)}
-  meM.setLatLng(S.me);ring.setLatLng(S.me);ring.setRadius(S.R);
-  const el=meM.getElement();if(el){const sv=el.querySelector('svg');const hd=((S.head%360)+360)%360;sv.style.transform=hd>180&&hd<360?'scaleX(-1)':'';el.querySelector('.ey').style.display=hd>60&&hd<300&&!(hd>=300||hd<=60)?'':'';el.querySelector('.me').classList.toggle('back',hd>=300||hd<=60);el.querySelector('.me').classList.toggle('walk',performance.now()-(S.mvT||0)<150)}
+  meM.setLatLng(S.me);ring.setLatLng(S.me);ring.setRadius(S.R);meM.setOpacity(home?0:1);
 }
-function inBanqiao(ll){if(!D.bq)return true;const P=D.bq.coordinates;return inPoly(P,ll.lng,ll.lat)}
-function goTo(ll,zoom){S.path=null;ll=L.latLng(ll);if(WK.ok&&snapMe(ll))ll=posOnEdge();placeMe(ll);S.follow=true;map.setView(S.me,zoom||Math.max(map.getZoom(),18),{animate:false});save();update(true)}
-function save(){try{localStorage.setItem('fuhMe',JSON.stringify([S.me.lat,S.me.lng]))}catch(e){}}
-
-// keys
-const KM={ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('select,input,textarea'))return;if(KM[e.code]){S.keys.add(e.code);e.preventDefault()}if(e.key==='Shift')S.run=true});
-addEventListener('keyup',e=>{S.keys.delete(e.code);if(e.key==='Shift')S.run=false});
-addEventListener('blur',()=>{S.keys.clear();S.run=false});
-// joystick
-(function(){const st=$('#stick'),kn=st.querySelector('i');let id=null,c=null;
-  st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch(_){}const r=st.getBoundingClientRect();c=[r.left+r.width/2,r.top+r.height/2];mv(e);e.preventDefault()});
-  st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
-  const end=e=>{if(e.pointerId!==id)return;id=null;S.joy=[0,0];kn.style.transform=''};
-  st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
-  function mv(e){let dx=e.clientX-c[0],dy=e.clientY-c[1];const l=Math.hypot(dx,dy),mxl=46;if(l>mxl){dx*=mxl/l;dy*=mxl/l}
-    kn.style.transform=`translate(${dx}px,${dy}px)`;S.joy=[dx/mxl,-dy/mxl]}
-})();
-// ---------- walking only along the streets ----------
-// You stand on a street edge (S.ea -> S.eb, fraction S.et). Keys and the joystick push you along it; at a corner you take
-// the street closest to the way you're pushing. Tapping the map (or 走到這裡) walks the shortest street route there.
-function nodeLL(q){return L.latLng(WK.Y[q],WK.X[q])}
-function posOnEdge(){const a=S.ea,b=S.eb,t=S.et;return L.latLng(WK.Y[a]+(WK.Y[b]-WK.Y[a])*t,WK.X[a]+(WK.X[b]-WK.X[a])*t)}
-function eLen(a,b){for(let e=WK.off[a];e<WK.off[a+1];e++)if(WK.to[e]===b)return WK.len[e];return 1}
-function uvec(a,b){const k=Math.cos(WK.Y[a]*Math.PI/180)*111320,dx=(WK.X[b]-WK.X[a])*k,dy=(WK.Y[b]-WK.Y[a])*M_LAT,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
-function snapMe(ll){ // the closest point on a street
-  let best=null;const k=Math.cos(ll.lat*Math.PI/180)*111320;
-  for(const [q] of nearNodes(ll.lat,ll.lng,12,400))for(let e=WK.off[q];e<WK.off[q+1];e++){const v=WK.to[e];
-    const ax=(WK.X[q]-ll.lng)*k,ay=(WK.Y[q]-ll.lat)*M_LAT,bx=(WK.X[v]-ll.lng)*k,by=(WK.Y[v]-ll.lat)*M_LAT,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
-    let t=l2?-(ax*dx+ay*dy)/l2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(!best||d<best[0])best=[d,q,v,t]}
-  if(!best)return false;S.ea=best[1];S.eb=best[2];S.et=best[3];return true}
-function pushAlong(vx,vy,dist){ // walk dist metres along the streets, steered by (vx,vy)
-  // Keeps going along the street you're on (bends included) unless you clearly push back; at a real crossing it takes
-  // the street that best matches your push, preferring to carry straight on; dead ends stop you.
-  let moved=false,guard=0;const E=1e-6;
-  while(dist>E&&guard++<80){
-    if(S.et>=1-E||(S.et<=E&&S.ea!==S.prevA)){
-      const n=S.et>=1-E?S.eb:S.ea,prev=S.et>=1-E?S.ea:S.eb,hu=uvec(prev,n);let best=-1,cnt=0;
-      for(let e=WK.off[n];e<WK.off[n+1];e++){const m=WK.to[e];if(m===prev)continue;cnt++;
-        best=m}
-      let m=-1;
-      if(cnt===1){const u=uvec(n,best);if(u[0]*vx+u[1]*vy>-.35)m=best}        // a bend, not a crossing: follow it
-      else if(cnt>1){let bd=-9;for(let e=WK.off[n];e<WK.off[n+1];e++){const q=WK.to[e];if(q===prev)continue;const u=uvec(n,q),d=u[0]*vx+u[1]*vy,st=hu[0]*u[0]+hu[1]*u[1],sc=d+.45*Math.max(0,st);if(sc>bd&&d>.2){bd=sc;m=q}}}
-      if(m<0){const ub=uvec(n,prev);if(ub[0]*vx+ub[1]*vy>.6)m=prev;else break} // only turn back when you clearly push back
-      S.ea=n;S.eb=m;S.et=0;S.prevA=n}
-    else{const u=uvec(S.ea,S.eb),s=u[0]*vx+u[1]*vy;
-      if(s<-.6){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et;S.prevA=S.ea}}
-    const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem),t0=S.et;
-    S.et=rem<=dist?1:S.et+st/L0;
-    if(!inBanqiao(posOnEdge())){S.et=t0;break}
-    dist-=st;if(st>0)moved=true;const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
-  return moved}
-function route(q){ // shortest street route from where you stand to node q
-  const n=WK.n,Dd=new Float64Array(n).fill(Infinity),P=new Int32Array(n).fill(-1),H=[];
-  const push=(d,x)=>{H.push([d,x]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
-  const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
-  const L0=eLen(S.ea,S.eb);Dd[S.ea]=S.et*L0;Dd[S.eb]=(1-S.et)*L0;push(Dd[S.ea],S.ea);push(Dd[S.eb],S.eb);
-  while(H.length){const [d,u]=pop();if(d>Dd[u])continue;if(u===q)break;if(d>15000)break;
-    for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<Dd[v]){Dd[v]=nd;P[v]=u;push(nd,v)}}}
-  if(Dd[q]===Infinity)return null;const path=[];for(let x=q;x>=0;x=P[x])path.unshift(x);return path}
-function walkTo(ll){if(!WK.ok||S.ea==null)return;const nn=nearNodes(ll.lat,ll.lng,1,250);if(!nn.length)return;
-  const p=route(nn[0][0]);if(!p)return;S.path=p;S.follow=true}
-function followPath(dist){let moved=false,guard=0;
-  while(S.path&&S.path.length&&dist>1e-6&&guard++<200){const n=S.path[0];
-    if(S.ea===n&&S.et<=1e-6){S.path.shift();if(S.path.length){S.eb=S.path[0];S.et=0}continue}
-    if(S.eb===n&&S.et>=1-1e-6){S.path.shift();if(S.path.length){S.ea=n;S.eb=S.path[0];S.et=0}continue}
-    if(S.ea===n){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et}
-    else if(S.eb!==n){S.path=null;break}
-    const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem);S.et+=st/L0;if(S.et>1-1e-6)S.et=1;dist-=st;moved=true;
-    const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
-  if(S.path&&!S.path.length)S.path=null;return moved}
+function setCenter(ll,home){placeMe(ll,home);update(true);if(innerWidth<=760)peek(true)}
 let zT=0;map.on('zoomstart zoomend',()=>{zT=performance.now()});
-map.on('click',e=>{if(!S.me)return;if(performance.now()-zT<450)return;if(e.originalEvent&&e.originalEvent.touches&&e.originalEvent.touches.length>1)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}walkTo(e.latlng)});
-map.on('dragstart',()=>{S.follow=false});
-map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w)+'（約 '+Math.max(1,Math.round(w/80))+' 分鐘）':'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
-  const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];walkTo(L.latLng(it.lat,it.lng));map.closePopup()}});
-
-let lastT=performance.now();
-(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(!S.me||!WK.ok||S.ea==null)return;
-  let rx=0,ry=0,mag=0;
-  if(S.keys.size){for(const k of S.keys){rx+=KM[k][0];ry+=KM[k][1]}const l=Math.hypot(rx,ry);if(l){rx/=l;ry/=l;mag=1}}
-  else{const l=Math.hypot(S.joy[0],S.joy[1]),dz=.25;if(l>dz){rx=S.joy[0]/l;ry=S.joy[1]/l;mag=Math.min(1,(l-dz)/(.9-dz))}}
-  // smooth the push direction a little so a wobbling thumb doesn't flip streets
-  const a2=Math.min(1,dt*12);S.ix=(S.ix||0)+(rx-(S.ix||0))*a2;S.iy=(S.iy||0)+(ry-(S.iy||0))*a2;
-  let moved=false;
-  if(mag>0){S.path=null;const l=Math.hypot(S.ix,S.iy)||1,sp=S.keys.size?(S.run?80:35):10+28*mag*mag;
-    moved=pushAlong(S.ix/l,S.iy/l,sp*dt)}
-  else{S.ix=S.iy=0;if(S.path)moved=followPath((S.path.length>12?90:50)*dt)}
-  if(!moved&&S.mvT&&performance.now()-S.mvT>200){S.mvT=0;const m=meM&&meM.getElement();if(m)m.querySelector('.me').classList.remove('walk')}
-  if(moved){S.mvT=performance.now();placeMe(posOnEdge());S.follow=true;map.panTo(S.me,{animate:false});
-    if(!S.last||dist(S.last,S.me)>8)update()}
-})(lastT);
+map.on('click',e=>{if(performance.now()-zT<450)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}setCenter(e.latlng,null)});
+map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);
+  pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '離中心走路 '+(w<Infinity?fmt(w)+'（約 '+Math.max(1,Math.round(w/80))+' 分鐘）':'超過範圍')+'・直線 '+fmt(s)})():'離中心直線 '+fmt(s)}});
 
 // ---------- walking distance along streets (data/walk.json: Banqiao's walkable roads, no expressways) ----------
 const WK={ok:false};
@@ -240,7 +152,6 @@ fetch('data/walk.json').then(r=>r.json()).then(w=>{
   for(let i=0;i<w.e.length;i+=3){const a=w.e[i],b=w.e[i+1],l=Math.max(.01,Math.hypot((X[a]-X[b])*Math.cos(Y[a]*Math.PI/180)*111320,(Y[a]-Y[b])*M_LAT));to[fill[a]]=b;len[fill[a]++]=l;to[fill[b]]=a;len[fill[b]++]=l}
   const G=new Map();for(let i=0;i<n;i++){const k=Math.floor(X[i]/.001)+','+Math.floor(Y[i]/.001);if(!G.has(k))G.set(k,[]);G.get(k).push(i)}
   Object.assign(WK,{ok:true,n,X,Y,off:deg,to,len,G,dist:new Float64Array(n)});RPG.setPaths(WK);
-  if(S.me){snapMe(S.me);placeMe(posOnEdge());}
   if(S.me)update(true);
 }).catch(()=>{});
 function nearNodes(lat,lng,k,maxD){ // up to k nearest street nodes within maxD metres: [[node,metres],...]
@@ -258,8 +169,7 @@ let wFrom=null;
 function walkRun(max){ // Dijkstra from where you stand, up to max metres
   const D=WK.dist;D.fill(Infinity);const H=[];const push=(d,q)=>{H.push([d,q]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
   const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
-  if(S.ea!=null){const L0=eLen(S.ea,S.eb);for(const [q,d] of [[S.ea,S.et*L0],[S.eb,(1-S.et)*L0]])if(d<D[q]){D[q]=d;push(d,q)}}
-  else for(const [q,d] of nearNodes(S.me.lat,S.me.lng,3,150))if(d<D[q]){D[q]=d;push(d,q)}
+  for(const [q,d] of nearNodes(S.me.lat,S.me.lng,3,150))if(d<D[q]){D[q]=d;push(d,q)}
   while(H.length){const [d,u]=pop();if(d>D[u]||d>max)continue;for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<D[v]&&nd<=max){D[v]=nd;push(nd,v)}}}
   wFrom=S.me;drawReach(max)}
 function walkD(it){if(it.area&&polyD(S.me,it.g)===0)return 0;let b=Infinity;for(const [q,d] of snaps(it))b=Math.min(b,WK.dist[q]+d);return b}
@@ -280,7 +190,7 @@ function road(ll){if(!D.roads)return'';const gx=Math.floor(ll.lng/.002),gy=Math.
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [n,cs] of D.roads.get((gx+i)+','+(gy+j))||[]){for(let q=1;q<cs.length;q++){const d=segD(ll,cs[q-1],cs[q],k);if(d<bd){bd=d;best=n}}}
   return best}
 let upT=0;
-function update(force){if(!S.me||!D.items.length)return;const now=performance.now();if(!force&&now-upT<200)return;upT=now;S.last=S.me;save();
+function update(force){if(!S.me||!D.items.length)return;const now=performance.now();if(!force&&now-upT<200)return;upT=now;
   const R=S.R,near={1:[],0:[]},seen=new Set();
   if(WK.ok)walkRun(R);
   for(const it of D.items){if(!it.list||!S.on[it.c])continue;
@@ -293,12 +203,12 @@ function update(force){if(!S.me||!D.items.length)return;const now=performance.no
   const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^[BY]/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}${CAT[it.c].g&&WK.ok&&d>=1?' · '+Math.max(1,Math.round(d/80))+' 分':''}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
   $('#lGood').innerHTML=li(near[1]);$('#lBad').innerHTML=li(near[0]);
   const v=village(S.me),r=road(S.me);here={v,road:r};
-  $('#locV').textContent=v||'板橋區';$('#locR').textContent=r?'近 '+r:'';
+  $('#locV').textContent=S.home?(S.home.name||S.home.addr||'查過的物件'):(v||'板橋區');$('#locR').textContent=[S.home?v:'',r?'近 '+r:''].filter(Boolean).join(' · ');
   links();
 }
 for(const ul of ['#lGood','#lBad'])$(ul).addEventListener('click',e=>{const l=e.target.closest('li[data-i]');if(!l)return;const it=D.items[+l.dataset.i];
-  if(it.m){if(!map.hasLayer(layers[it.c]))layers[it.c].addTo(map);S.follow=false;map.setView([it.lat,it.lng],Math.max(map.getZoom(),17));it.m.openPopup()}
-  else{S.follow=false;const b=L.geoJSON(it.g).getBounds();map.fitBounds(b,{maxZoom:17,padding:[40,40]})}
+  if(it.m){if(!map.hasLayer(layers[it.c]))layers[it.c].addTo(map);map.setView([it.lat,it.lng],Math.max(map.getZoom(),17));it.m.openPopup()}
+  else{const b=L.geoJSON(it.g).getBounds();map.fitBounds(b,{maxZoom:17,padding:[40,40]})}
   if(touch)peek(true)});
 
 // radius
@@ -331,41 +241,44 @@ function links(){const rd=(here.road||'').replace(/\d+巷.*$/,''),A='新北市-�
   $('#links').innerHTML=[['591',u591,'#f05a24'],['信義房屋',uSy,'#2f7d32'],['永慶房屋',uYc,'#c8102e']].map(([n,u,c])=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="background:${c}">${n}</a>`).join('')}
 links();
 
-// ---------- start: pick a station ----------
-function stationsUI(){$('#stations').innerHTML=STATIONS.map(([c,n],i)=>`<button type="button" data-i="${i}"><i style="background:${lineC(c)};color:${c[0]==='Y'?'#3d3000':'#fff'}">${c}</i>${esc(n)}</button>`).join('')}
-$('#stations').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=STATIONS[+b.dataset.i];$('#pick').hidden=true;goTo([s[2],s[3]],18)};
-$('#where').onclick=()=>{$('#pick').hidden=false};
-$('#pick').onclick=e=>{if(e.target.id==='pick'&&S.me)$('#pick').hidden=true};
-let saved=null;try{saved=JSON.parse(localStorage.getItem('fuhMe'))}catch(e){}
-function readHomes0(){try{const a=JSON.parse(localStorage.getItem('fuh.homes.v1')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-if(location.hash.includes('home=')&&!(saved&&saved.length===2)){const m0=location.hash.match(/home=([^&]+)/);const h0=readHomes0().find(x=>{try{return x.id===decodeURIComponent(m0[1])}catch(e){return false}});if(h0)saved=[h0.lat,h0.lng]}
-if(saved&&saved.length===2){placeMe(saved);map.setView(S.me,18,{animate:false});$('#where span').textContent='換站'}else{$('#pick').hidden=false}
-$('#stations').addEventListener('click',()=>{$('#where span').textContent='換站'});
-
-// ---------- homes you've had estimated (kept only in this browser: localStorage fuh.homes.v1, written by the estimator) ----------
-const HK='fuh.homes.v1',homeL=L.layerGroup().addTo(map);let homes=[];
+// ---------- homes you've looked up (kept only in this browser: localStorage fuh.homes.v1, written by the estimator) ----------
+const HK='fuh.homes.v1',homeL=L.layerGroup().addTo(map);let homes=[],undo=null,undoT=0;
 const wan=v=>v==null||v===''||isNaN(v)?'':Math.round(+v).toLocaleString('zh-TW')+' 萬';
 function readHomes(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function writeHomes(a){try{localStorage.setItem(HK,JSON.stringify(a))}catch(e){}}  // an empty list stays as [], never removed
 function homePopup(h){const gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*100):null;
-  return `<div class="hp"><b>${esc(h.name||h.addr||'估過的房子')}</b>${h.approx?' <span class="ap">約略位置</span>':''}<br>`+
+  return `<div class="hp"><b>${esc(h.name||h.addr||'查過的物件')}</b>${h.approx?' <span class="ap">約略位置</span>':''}<br>`+
   `<span class="mu">${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join(' · '))}</span>`+
   `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b></div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
   (gap!=null?`<div class="gap ${gap>0?'hi':'lo'}">開價${gap>0?'比估價高 ':'比估價低 '}${Math.abs(gap)}%</div>`:'')+
   `<span class="mu">${h.t?esc(new Date(h.t).toLocaleDateString('zh-TW'))+' 估價':''}</span>`+
-  `<div class="hb"><button type="button" class="hwalk" data-id="${esc(h.id)}">走到這裡</button>${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">原物件頁</a>`:''}<button type="button" class="hdel" data-id="${esc(h.id)}">刪除</button></div></div>`}
+  `<div class="hb">${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">原物件頁</a>`:''}<button type="button" class="hdel" data-id="${esc(h.id)}">✕ 移除</button></div></div>`}
+function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i<0)return;const [h]=all.splice(i,1);writeHomes(all);
+  map.closePopup();if(S.home&&S.home.id===id){S.home=null;update(true)}drawHomes();
+  undo={h,i};clearTimeout(undoT);const t=$('#toast');t.querySelector('span').textContent='已移除「'+(h.name||h.addr||'物件')+'」';t.hidden=false;
+  undoT=setTimeout(()=>{t.hidden=true;undo=null},7000)}
+$('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.some(x=>x.id===undo.h.id))all.splice(Math.min(undo.i,all.length),0,undo.h);writeHomes(all);
+  $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
+function selectHome(h){setCenter([h.lat,h.lng],h);drawHomes();const n=homes.find(x=>x.id===h.id);if(n)setTimeout(()=>n._m.openPopup(),0)}
 function drawHomes(){homes=readHomes().filter(h=>h&&h.area==='banqiao'&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
-  for(const h of homes){const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}"><i><em>🏠</em></i><span>${h.est?'估 '+wan(h.est):'估過'}</span></div>`,iconSize:[30,30],iconAnchor:[15,30]});
-    h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:800,title:h.name||h.addr||''}).bindPopup(()=>homePopup(h),{minWidth:220}).addTo(homeL)}
-  const n=$('#homeN');if(n){n.textContent=homes.length;n.parentElement.hidden=!homes.length}}
-map.on('popupopen',e=>{const el=e.popup.getElement();
-  const w=el.querySelector('.hwalk');if(w)w.onclick=()=>{const h=homes.find(x=>x.id===w.dataset.id);if(h){walkTo(L.latLng(h.lat,h.lng));map.closePopup()}};
-  const d=el.querySelector('.hdel');if(d)d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='確定刪除？';return}
-    const all=readHomes().filter(x=>x.id!==d.dataset.id);try{localStorage.setItem(HK,JSON.stringify(all))}catch(e){}map.closePopup();drawHomes()}});
+  for(const h of homes){const sel=S.home&&S.home.id===h.id;
+    const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.est?'估 '+wan(h.est):'查過'}</span><button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
+    const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
+    m.off('click');m.on('click',e=>{const t=e.originalEvent&&e.originalEvent.target;if(t&&t.closest&&t.closest('.x')){removeHome(h.id);return}selectHome(h)});
+    m.addTo(homeL)}
+  $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;
+  if(S.home&&!homes.some(x=>x.id===S.home.id))S.home=null}
+map.on('popupopen',e=>{const d=e.popup.getElement().querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id)});
 addEventListener('storage',e=>{if(e.key===HK)drawHomes()});addEventListener('fuh-homes',drawHomes);addEventListener('focus',drawHomes);
-drawHomes();
+const BQB=L.latLngBounds([24.9721,121.4244],[25.0398,121.489]);
+function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});return}
+  if(homes.length===1){map.setView([homes[0].lat,homes[0].lng],17);return}
+  map.fitBounds(L.latLngBounds(homes.map(h=>[h.lat,h.lng])),{padding:[60,60],maxZoom:17})}
+$('#fitHomes').onclick=fitHomes;
 function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)return false;let id;try{id=decodeURIComponent(m[1])}catch(e){return false}
-  const h=homes.find(x=>x.id===id);if(!h)return false;$('#pick').hidden=true;S.follow=false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>h._m.openPopup(),50);return true}
+  const h=homes.find(x=>x.id===id);if(!h)return false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>selectHome(h),50);return true}
 addEventListener('hashchange',()=>{drawHomes();openHomeFromHash()});
-const fromHash=openHomeFromHash();
-window.FUH={map,S,D,WK,goTo,update,drawHomes,pushAlong,uvec};
+drawHomes();
+if(!openHomeFromHash()){fitHomes();if(homes.length===1)setTimeout(()=>selectHome(homes[0]),50)}
+window.FUH={map,S,D,WK,update,drawHomes};
 })();
