@@ -23,7 +23,7 @@ textarea{display:block;width:100%;height:48px;font:16px/1.4 inherit;font-family:
 /* 房子價牌 */
 #out{background:none;padding:0 16px 30px}.roof{display:block;width:100%;height:auto;margin-bottom:-1px}.roof path{fill:var(--roof)}.roof circle{fill:var(--sea)}.roof .str{fill:none;stroke:var(--sun);stroke-width:4;stroke-linecap:round}
 .tag{background:var(--card);margin:0 4.4%;padding:16px 16px 20px;border-radius:0 0 16px 16px;box-shadow:0 8px 0 var(--sea2)}
-.who{margin:0 0 10px;font-size:15px;color:var(--mut)}.who span{white-space:nowrap}.who b{color:var(--ink);font-size:17px}
+.who{margin:0 0 10px;font-size:15px;color:var(--mut)}.cm{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:44px}.cm label{margin:0;font-size:15px}.cm input:not([type=checkbox]){width:auto;flex:1 1 120px;height:44px}.cm i{font-style:normal;font-size:13px;background:var(--sand);border-radius:10px;padding:1px 9px}.cm button{border:0;background:none;padding:8px 6px;color:light-dark(#17607a,#8fd0e6);font-weight:600;text-decoration:underline;text-underline-offset:3px}.who b{color:var(--ink);font-size:17px}
 #say{font-size:17px;font-weight:600;line-height:1.4}.big{font:700 clamp(62px,20vw,104px)/.95 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin:6px 0 8px}.big small{font-size:.28em;margin-left:.2em;letter-spacing:0}
 .bar{position:relative;height:18px;background:var(--track);margin:48px 0 36px;border-radius:9px}.bar i{position:absolute;top:0;bottom:0;background:light-dark(#17607a,#6fb4cc);border-radius:9px}
 .bar b,.bar span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:14px}.bar span{top:24px;color:var(--mut)}.bar b{bottom:26px;color:var(--red);font-size:15px}

@@ -61,7 +61,7 @@ function calc(){
   ${pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street})+`<p class="warn">${A.pre}</p>`:unitNote(H,one,last,prior,ask,!!picked||sure)}${far&&!pre?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
   <dl><div><dt>單價（${flat?'不含車位':'含土地'}）</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
   ${way(E.route(L))}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>`;
-  cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`${cname?`<span>社區：<b>${esc(cname)}</b></span><br>`:''}${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪`;
+  cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`<span class="cm">社區：${cname?`<b>${esc(cname)}</b>${typed==null&&!shotName?'<i>推測</i>':''}`:''}<button type="button" data-c="e">${cname?'改':'填名稱'}</button>${cname?'<button type="button" data-c="x">清空</button>':''}</span>${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪`;
   $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#res [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
   deals(L,{kc,fl,tf,age,pg,far,pre,street:L.street,area,ask},r.near5);
 }
@@ -140,7 +140,7 @@ function judge(o,v){
     if(a||b&&!o.pkDerived){g('price','ok',`和單價 ${(a||b)[1]} 萬、坪數算起來相符`);if(R.total.s!=='miss')g('total','ok','和開價、單價相符')}
     else if(U.length&&!b)g('price','ask',`和單價 ${U.map(u=>u[1]).join('、')} 萬、坪數算起來不符，開價、坪數或車位可能有一個讀錯`);
     }
-  const inner=[o.mainAux,o.main!=null?o.main+(o.aux||0)+(o.bal||0):null,o.main!=null?o.main+(o.aux||0):null].filter(x=>x!=null);
+  const inner=[o.mainAux,o.mainAux!=null&&o.aux?o.mainAux+o.aux:null,o.main!=null?o.main+(o.aux||0)+(o.bal||0):null,o.main!=null?o.main+(o.aux||0):null].filter(x=>x!=null);
   if(T&&o.common!=null&&inner.length&&!o.pkDerived){const ok=inner.some(x=>Math.abs(x+o.common+pa-T)<=.035);if(ok){g('total','ok','各項坪數加起來相符');if(pa)g('pkArea','ok','各項坪數加起來相符')}else if(R.total.s!=='ok')g('total','ask','主建物、附屬、共有和車位加起來不等於總坪數')}
   if(T&&(T<6||T>260))g('total','ask','坪數不太合理');if(pa&&T&&pa>=T)g('pkArea','ask','車位坪數比總坪數大');
   const fl=n('floor'),tf=n('floors'),age=n('age'),kc=+v.type;
@@ -216,6 +216,8 @@ $('txt').addEventListener('paste',()=>setTimeout(()=>$('read').click()));$('read
   shots=[];review(parseListing(fromText(t)))};
 function changed(){$('eg').hidden=true;try{localStorage.setItem(A.key,JSON.stringify(state()))}catch{}calc()}
 $('f').addEventListener('input',e=>{if(e.target.id==='pre')unflag('age');unflag(e.target.id);changed()});$('f').addEventListener('submit',e=>{e.preventDefault();$('out').scrollIntoView()});
+$('who').onclick=e=>{const c=e.target.dataset?.c;if(c==='x'){typed='';calc()}else if(c==='e'){const s=e.target.parentElement;s.innerHTML='<label for="cne">社區：</label><input id="cne" type="text" enterkeyhint="done"><button type="button">好</button>';const n=$('cne'),old=cname;n.value=old;n.focus();n.select();n.onkeydown=k=>{if(k.key==='Enter'&&!k.isComposing)n.blur()};n.onblur=()=>{if(n.value.trim()!==old)typed=n.value.trim();calc()}}};
+$('ctx').addEventListener('change',e=>{if(e.target.id==='cn')calc()});
 $('ctx').addEventListener('input',e=>{if(e.target.id!=='cn')return;cname=typed=e.target.value.trim();const st=$('cn').dataset.st;$('cn1').href=find(st);$('cn2').href=find(st,1)});
 $('reset').onclick=()=>{typed=null;shotName='';mark();chosen='';unit='';note('');IDS.forEach(i=>{if(CK.includes(i))$(i).checked=false;else if(i!=='kc')$(i).value=i==='pt'?0:''});$('npk').value=0;changed();$('addr').focus()};
 const start=d=>{let s=d&&d.addr!=null?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(A.key))}catch{}if(s){put(s);$('eg').hidden=true}calc()};

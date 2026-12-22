@@ -3,7 +3,7 @@ const FIX={'总':'總','総':'總','价':'價','価':'價','龄':'齡','齢':'�
 const clean=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ．，／：（）]/g,c=>c==='．'?'.':c==='，'?',':c==='／'?'/':c==='：'?':':c==='（'?'(':c==='）'?')':String.fromCharCode(c.charCodeAt(0)-65248)).replace(/./gu,c=>FIX[c]??c).replace(/[ \u3000\t]+/g,' ').trim();
 const NUM='(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)',val=s=>+s.replace(/,/g,'');
 function fromText(t){return t.split(/\r?\n|\t/).map((text,i)=>({x:0,y:i*20,w:100,h:16,page:0,W:100,text,plain:true,conf:1})).filter(o=>o.text.trim())}
-const KNOWN=/^(總價|售價|開價|建坪單價|單價|格局|加蓋格局|類型|型態|房屋類型|屋齡|樓層|所在樓層|總樓層|車位(?:坪數|面積|型態)?|謄本用途|騰本用途|使用分區|注意事項|地坪|土地(?:登記|坪數|面積)|建坪|總建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數|主建物(?:坪數)?|陽台|主\+附|附屬建物|雨遮|共[有同用](?:部[份分]|使用)|公設|公共設施|管理費|朝向|邊間|物件編號|社區(?:名稱)?|建案(?:名稱)?|坪數|房貸試算)[: ]*$/;
+const KNOWN=/^(總價|售價|開價|建坪單價|單價|格局|加蓋格局|類型|型態|房屋類型|屋齡|樓層|所在樓層|總樓層|車位(?:坪數|面積|型態)?|謄本用途|騰本用途|使用分區|注意事項|地坪|土地(?:登記|坪數|面積)|建坪|總建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數|主建物(?:坪數)?|陽台|主\+[附陽]|附屬建物|雨遮|共[有同用](?:部[份分]|使用)|公設|公共設施|管理費|朝向|邊間|物件編號|社區(?:名稱)?|建案(?:名稱)?|坪數|房貸試算)[: ]*$/;
 // 回傳各欄位的值，另有 src（每欄出自哪些文字框）、prices（畫面上所有可能的價格）、alts（同一欄讀到的不同數字）
 function parseListing(raw){
   let L=raw.map(o=>({...o,text:clean(o.text)})).sort((a,b)=>a.page-b.page||a.y-b.y||a.x-b.x);
@@ -38,7 +38,7 @@ function parseListing(raw){
   o.community=field('community',/^(?:社區|建案)(?:名稱)?(?![規管公總均大設戶平評有的])/,/^[: ]*([\u4e00-\u9fffA-Za-z0-9+＋.·\- ]{2,16})$/);if(o.community&&(/^[\d.\- ]+$|^無|查看|更多|管理|規劃|坪|萬|樓$|年$/.test(o.community)||KNOWN.test(o.community)))o.community=null;
   // 坪數
   o.total=n('total',/^(?:總?建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數)(?!單價|由)/,area)??n('total',/建坪(?!單價|由)|權狀坪數/,new RegExp(NUM+' ?坪(?!數)'));
-  o.main=n('main',/^主建物(?:坪數)?/,area);o.bal=n('bal',/^陽台/,area);o.aux=n('aux',/^(?:附屬建物|雨遮)/,area);o.mainAux=n('mainAux',/^主\+附/,area);
+  o.main=n('main',/^主建物(?:坪數)?/,area);o.bal=n('bal',/^陽台/,area);o.aux=n('aux',/^(?:附屬建物|雨遮)/,area);o.mainAux=n('mainAux',/^主\+[附陽]/,area);
   o.common=n('common',/^(?:共[有同用](?:部[份分]|使用)|公設(?!比)|公共設施)/,area);o.land=n('land',/^(?:地坪|土地(?:登記|面積|坪數)|持分)/,area);
   o.pkArea=n('pkArea',/^車位(?:面積|坪數)?(?=[: ]*(?:$|\d+\.\d+ ?坪))/,new RegExp('^[: ]*'+NUM+' ?坪(?!數)'))??(m=>m?val(m[1]):null)(any(/車位(?:面積|坪數)?[^\d萬]{0,5}(\d+(?:\.\d+)?) ?坪/,'pkArea'));
   if(o.total==null){const a=[];for(const p of L)for(const m of p.text.matchAll(new RegExp(NUM+' ?坪(?!數)','g')))if(!/[\/每萬地]\s*$/.test(p.text.slice(0,m.index)))a.push({v:val(m[1]),p});const s=Math.max(o.main||0,o.common||0,o.mainAux||0),c=a.find(q=>q.v>s&&q.v<300);if(c){o.total=c.v;src.total=[c.p]}}
@@ -87,7 +87,7 @@ function parseListing(raw){
   o.roof=/頂樓加蓋|頂加/.test(all)&&!/無頂樓加蓋|無頂加/.test(all)||!!field('roof',/^加蓋格局/,/^[: ]*(\d ?房)/);o.mez=/夾層/.test(all)&&!/無夾層/.test(all);
   if(!o.parking){o.pkArea=o.pkPrice=null}
   // 坪數加總：主建物＋（陽台）＋附屬＋共有＋車位
-  const inner=[o.mainAux,o.main!=null?o.main+(o.aux||0)+(o.bal||0):null,o.main!=null?o.main+(o.aux||0):null].filter(v=>v!=null);
+  const inner=[o.mainAux,o.mainAux!=null&&o.aux?o.mainAux+o.aux:null,o.main!=null?o.main+(o.aux||0)+(o.bal||0):null,o.main!=null?o.main+(o.aux||0):null].filter(v=>v!=null);
   o.sumOk=null;if(o.total&&inner.length&&o.common!=null){o.sumOk=inner.some(v=>Math.abs(v+o.common+(o.pkArea||0)-o.total)<=.035||(o.pkArea&&Math.abs(v+o.common-o.total)<=.035));
     if(!o.sumOk&&o.parking&&o.pkArea==null){const d=inner.map(v=>+(o.total-v-o.common).toFixed(2)).find(d=>d/o.pkCount>=1&&d/o.pkCount<=20);if(d){o.pkArea=d;o.pkDerived=true;o.sumOk=null}}}
   const used=['main','bal','aux','common','total','mainAux','land'].some(k=>src[k]&&src.pkArea&&src[k].at(-1)===src.pkArea.at(-1));if(used&&!o.pkDerived){o.pkArea=null;delete src.pkArea;
