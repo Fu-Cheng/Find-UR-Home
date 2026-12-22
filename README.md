@@ -12,7 +12,9 @@
 
 ## 玩法
 - 開場選一個捷運站當起點：板南線（亞東醫院、府中、板橋、新埔、江子翠）或環狀線（板新、板橋、新埔民生）；左上角「換站」可以隨時換
-- 電腦：方向鍵或 WASD 走路，按住 Shift 跑。手機：左下角搖桿，或點地圖直接走過去
+- 畫面像 RPG 小鎮的俯視圖（顏色取自 True Form）：寬馬路、人行步道、公園樹木、學校操場、建築方塊
+- 只能沿著馬路和步道走。電腦：方向鍵或 WASD，按住 Shift 跑；手機：左下角搖桿。到路口會轉向最接近你推的方向，遇到死巷會自己繞路；點地圖會沿最短的街道路線走過去
+- 估價頁估過的板橋房子會以 🏠 標在地圖上，點開看開價、估價和區間，可以「走到這裡」或刪除；估價頁的「在地圖上看」會用 `#home=<id>` 直接打開那一間
 - 右側（手機是下方）列出 300 m／500 m／1 km 內的設施，點一下會在地圖上找到它。加分設施用沿街走路的距離（橘色是範圍內走得到的街道）；留意設施用直線距離（紅色虛線圈），因為電塔、殯葬、加油站的影響不看路
 - 上方的標籤可以開關每一類設施
 - 「看附近在售的房子」：選型態、屋齡、房數、樓層、車位，再按 591、信義房屋、永慶房屋，在該網站打開板橋的在售物件（不抓取，只連結）
@@ -23,14 +25,14 @@
 
 ## 資料
 - 設施、公園學校範圍、高壓線、里界、路名：Overture Maps（含 © OpenStreetMap contributors，ODbL），可能有遺漏或過時
-- 底圖：© OpenStreetMap contributors © CARTO；連不上時改用內建的板橋底圖（data/base.json）
+- 底圖：自己畫的（`rpg.js`），道路、水域、綠地來自 data/base.json（© OpenStreetMap contributors），建築來自 Overture Maps（data/bld.json）
 - 實價登錄不顯示在地圖上，之後放進估價演算法
 
 ## 檔案
 以下路徑都在 `banqiao/map/` 裡（`tools/` 除外）。
-- `index.html`、`style.css`、`app.js`：網頁
-- `data/fac.json`：設施；`data/villages.json`：里界；`data/roads.json`：路名；`data/banqiao.json`：板橋區界；`data/base.json`：備用底圖
-- `data/walk.json`：板橋可步行路網（不含國道、快速道路與匝道），`tools/walk.py` 產生，估價那邊要算走路距離也可以共用
+- `index.html`、`style.css`、`app.js`：網頁；`rpg.js`：RPG 風格底圖
+- `data/fac.json`：設施；`data/villages.json`：里界；`data/roads.json`：路名；`data/banqiao.json`：板橋區界；`data/base.json`：道路、水域、綠地；`data/bld.json`：建築輪廓（`tools/bld.py` 產生）
+- `data/walk.json`：板橋可步行路網，保留彎道（不含國道、快速道路與匝道），`tools/walk.py` 產生，人物只能走在上面，估價那邊要算走路距離也可以共用
 - `tools/fac.py`：從 Overture Maps 產生 `data/fac.json` 的腳本
 - 之前的 3D 版本在 git 歷史裡（commit 5753c37）
 

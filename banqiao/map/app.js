@@ -56,28 +56,11 @@ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString
 
 // ---------- map ----------
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
-const map=L.map('map',{zoomControl:false,minZoom:12,maxZoom:19,zoomSnap:.5,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],15);
+const map=L.map('map',{zoomControl:false,minZoom:14,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
 map.attributionControl.setPrefix(false);if(!touch)L.control.zoom({position:'bottomleft'}).addTo(map);
 map.createPane('mask').style.zIndex=350;map.createPane('areas').style.zIndex=360;
-const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a> · 設施：Overture Maps'}).addTo(map);
-let tOk=0,tErr=0,drawn=false;
-tiles.on('tileload',()=>tOk++);
-tiles.on('tileerror',()=>{if(++tErr>=4&&!tOk&&!drawn){drawn=true;drawBase()}});
-setTimeout(()=>{if(!tOk&&!drawn){drawn=true;drawBase()}},6000);
-function drawBase(){ // our own base map, when the tile server can't be reached
-  map.removeLayer(tiles);document.getElementById('map').style.background='#f3f1ec';
-  fetch('data/base.json').then(r=>r.json()).then(b=>{
-    const ren=L.canvas({padding:.3});
-    L.geoJSON({type:'FeatureCollection',features:b.green},{renderer:ren,interactive:false,style:{stroke:false,fillColor:'#cfe8c4',fillOpacity:1}}).addTo(map);
-    L.geoJSON({type:'FeatureCollection',features:b.water},{renderer:ren,interactive:false,style:f=>f.geometry.type==='Polygon'?{stroke:false,fillColor:'#a9d3ec',fillOpacity:1}:{color:'#a9d3ec',weight:4}}).addTo(map);
-    const W={1:7,2:6,3:4.5,4:3,5:1.6},C={1:'#f6c26b',2:'#fde3a7',3:'#fff',4:'#fff',5:'#fff'};
-    for(const c of [5,4,3,2,1]){const fs=b.roads.filter(f=>f.properties.c===c);
-      L.geoJSON({type:'FeatureCollection',features:fs},{renderer:ren,interactive:false,style:{color:'#d6d3cc',weight:W[c]+1.6,lineCap:'round'}}).addTo(map);
-      L.geoJSON({type:'FeatureCollection',features:fs},{renderer:ren,interactive:false,style:{color:C[c],weight:W[c],lineCap:'round'}}).addTo(map)}
-    L.geoJSON({type:'FeatureCollection',features:b.rail},{renderer:ren,interactive:false,style:{color:'#9aa0a6',weight:2,dashArray:'6 4'}}).addTo(map);
-  }).catch(()=>{});
-}
+map.attributionControl.addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Overture Maps');
+RPG.init(map);
 
 // ---------- data ----------
 const D={fac:null,v:null,roads:null,bq:null,items:[]};
@@ -148,13 +131,13 @@ function chips(){const el=$('#chips');let h='';let g=-1;
 let meM=null,ring=null;
 function placeMe(ll){
   S.me=L.latLng(ll);
-  if(!meM){meM=L.marker(S.me,{icon:L.divIcon({className:'',html:'<div class="me"><div class="h"></div><div class="p">🚶</div></div>',iconSize:[40,40]}),zIndexOffset:1000,interactive:false,keyboard:false}).addTo(map);
+  if(!meM){meM=L.marker(S.me,{icon:L.divIcon({className:'',html:'<div class="me"><div class="sh"></div><svg viewBox="0 0 32 44" width="36" height="50"><g class="bd"><rect x="9" y="30" width="5" height="10" rx="2" fill="#2f3d5c"/><rect x="18" y="30" width="5" height="10" rx="2" fill="#2f3d5c"/><rect x="7" y="18" width="18" height="15" rx="5" fill="#c8442e"/><circle cx="16" cy="12" r="9" fill="#e0a985"/><path d="M7 11a9 9 0 0 1 18 0c-3-3-12-4-18 0z" fill="#2a1a14"/><g class="ey"><circle cx="12.5" cy="13" r="1.3" fill="#2b211c"/><circle cx="19.5" cy="13" r="1.3" fill="#2b211c"/></g></g></svg></div>',iconSize:[36,50],iconAnchor:[18,44]}),zIndexOffset:1000,interactive:false,keyboard:false}).addTo(map);
     ring=L.circle(S.me,{radius:S.R,color:'#c92a2a',weight:1.5,opacity:.6,fillColor:'#c92a2a',fillOpacity:.04,dashArray:'4 6',interactive:false}).addTo(map)}
   meM.setLatLng(S.me);ring.setLatLng(S.me);ring.setRadius(S.R);
-  const h=meM.getElement()&&meM.getElement().querySelector('.h');if(h)h.style.transform=`rotate(${S.head}deg)`;
+  const el=meM.getElement();if(el){const sv=el.querySelector('svg');const hd=((S.head%360)+360)%360;sv.style.transform=hd>180&&hd<360?'scaleX(-1)':'';el.querySelector('.ey').style.display=hd>60&&hd<300&&!(hd>=300||hd<=60)?'':'';el.querySelector('.me').classList.toggle('back',hd>=300||hd<=60);el.querySelector('.me').classList.toggle('walk',performance.now()-(S.mvT||0)<150)}
 }
 function inBanqiao(ll){if(!D.bq)return true;const P=D.bq.coordinates;return inPoly(P,ll.lng,ll.lat)}
-function goTo(ll,zoom){S.target=null;placeMe(ll);S.follow=true;map.setView(S.me,zoom||Math.max(map.getZoom(),16),{animate:false});save();update(true)}
+function goTo(ll,zoom){S.path=null;ll=L.latLng(ll);if(WK.ok&&snapMe(ll))ll=posOnEdge();placeMe(ll);S.follow=true;map.setView(S.me,zoom||Math.max(map.getZoom(),18),{animate:false});save();update(true)}
 function save(){try{localStorage.setItem('fuhMe',JSON.stringify([S.me.lat,S.me.lng]))}catch(e){}}
 
 // keys
@@ -171,26 +154,70 @@ addEventListener('blur',()=>{S.keys.clear();S.run=false});
   function mv(e){let dx=e.clientX-c[0],dy=e.clientY-c[1];const l=Math.hypot(dx,dy),mxl=46;if(l>mxl){dx*=mxl/l;dy*=mxl/l}
     kn.style.transform=`translate(${dx}px,${dy}px)`;S.joy=[dx/mxl,-dy/mxl];S.run=l>=mxl*.95}
 })();
-// tap the map to walk there
-map.on('click',e=>{if(!S.me)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}S.target=e.latlng;S.follow=true});
+// ---------- walking only along the streets ----------
+// You stand on a street edge (S.ea -> S.eb, fraction S.et). Keys and the joystick push you along it; at a corner you take
+// the street closest to the way you're pushing. Tapping the map (or 走到這裡) walks the shortest street route there.
+function nodeLL(q){return L.latLng(WK.Y[q],WK.X[q])}
+function posOnEdge(){const a=S.ea,b=S.eb,t=S.et;return L.latLng(WK.Y[a]+(WK.Y[b]-WK.Y[a])*t,WK.X[a]+(WK.X[b]-WK.X[a])*t)}
+function eLen(a,b){for(let e=WK.off[a];e<WK.off[a+1];e++)if(WK.to[e]===b)return WK.len[e];return 1}
+function uvec(a,b){const k=Math.cos(WK.Y[a]*Math.PI/180)*111320,dx=(WK.X[b]-WK.X[a])*k,dy=(WK.Y[b]-WK.Y[a])*M_LAT,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+function snapMe(ll){ // the closest point on a street
+  let best=null;const k=Math.cos(ll.lat*Math.PI/180)*111320;
+  for(const [q] of nearNodes(ll.lat,ll.lng,12,400))for(let e=WK.off[q];e<WK.off[q+1];e++){const v=WK.to[e];
+    const ax=(WK.X[q]-ll.lng)*k,ay=(WK.Y[q]-ll.lat)*M_LAT,bx=(WK.X[v]-ll.lng)*k,by=(WK.Y[v]-ll.lat)*M_LAT,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+    let t=l2?-(ax*dx+ay*dy)/l2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx,ay+t*dy);if(!best||d<best[0])best=[d,q,v,t]}
+  if(!best)return false;S.ea=best[1];S.eb=best[2];S.et=best[3];return true}
+function bestTurn(n,vx,vy,not,min){let b=-1,bd=min==null?.3:min;for(let e=WK.off[n];e<WK.off[n+1];e++){const m=WK.to[e];if(m===not)continue;const u=uvec(n,m),d=u[0]*vx+u[1]*vy;if(d>bd){bd=d;b=m}}return b}
+function pushAlong(vx,vy,dist){ // walk dist metres along the streets, steered by (vx,vy)
+  let moved=false,guard=0;const E=1e-6;
+  while(dist>E&&guard++<60){
+    if(S.et<=E||S.et>=1-E){const n=S.et<=E?S.ea:S.eb,back=S.et<=E?S.eb:S.ea;let m=bestTurn(n,vx,vy,-1);if(m<0)m=bestTurn(n,vx,vy,back,-.05);if(m<0)break;S.ea=n;S.eb=m;S.et=0}
+    else{const u=uvec(S.ea,S.eb),s=u[0]*vx+u[1]*vy;if(Math.abs(s)<.15)break;if(s<0){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et}}
+    const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem),t0=S.et;
+    S.et=rem<=dist?1:S.et+st/L0;
+    if(!inBanqiao(posOnEdge())){S.et=t0;break}
+    dist-=st;if(st>0)moved=true;const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
+  return moved}
+function route(q){ // shortest street route from where you stand to node q
+  const n=WK.n,Dd=new Float64Array(n).fill(Infinity),P=new Int32Array(n).fill(-1),H=[];
+  const push=(d,x)=>{H.push([d,x]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+  const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
+  const L0=eLen(S.ea,S.eb);Dd[S.ea]=S.et*L0;Dd[S.eb]=(1-S.et)*L0;push(Dd[S.ea],S.ea);push(Dd[S.eb],S.eb);
+  while(H.length){const [d,u]=pop();if(d>Dd[u])continue;if(u===q)break;if(d>15000)break;
+    for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<Dd[v]){Dd[v]=nd;P[v]=u;push(nd,v)}}}
+  if(Dd[q]===Infinity)return null;const path=[];for(let x=q;x>=0;x=P[x])path.unshift(x);return path}
+function walkTo(ll){if(!WK.ok||S.ea==null)return;S.steer=false;const nn=nearNodes(ll.lat,ll.lng,1,250);if(!nn.length)return;
+  const p=route(nn[0][0]);if(!p)return;S.path=p;S.follow=true}
+function followPath(dist){let moved=false,guard=0;
+  while(S.path&&S.path.length&&dist>1e-6&&guard++<200){const n=S.path[0];
+    if(S.ea===n&&S.et<=1e-6){S.path.shift();if(S.path.length){S.eb=S.path[0];S.et=0}continue}
+    if(S.eb===n&&S.et>=1-1e-6){S.path.shift();if(S.path.length){S.ea=n;S.eb=S.path[0];S.et=0}continue}
+    if(S.ea===n){const t=S.ea;S.ea=S.eb;S.eb=t;S.et=1-S.et}
+    else if(S.eb!==n){S.path=null;break}
+    const L0=eLen(S.ea,S.eb),rem=(1-S.et)*L0,st=Math.min(dist,rem);S.et+=st/L0;if(S.et>1-1e-6)S.et=1;dist-=st;moved=true;
+    const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
+  if(S.path&&!S.path.length)S.path=null;return moved}
+map.on('click',e=>{if(!S.me)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}walkTo(e.latlng)});
 map.on('dragstart',()=>{S.follow=false});
 map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w)+'（約 '+Math.max(1,Math.round(w/80))+' 分鐘）':'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
-  const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];S.target=L.latLng(it.lat,it.lng);S.follow=true;map.closePopup()}});
+  const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];walkTo(L.latLng(it.lat,it.lng));map.closePopup()}});
 
 let lastT=performance.now();
-(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(!S.me)return;
+(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(!S.me||!WK.ok||S.ea==null)return;
   let vx=S.joy[0],vy=S.joy[1];for(const k of S.keys){vx+=KM[k][0];vy+=KM[k][1]}
   const sp=S.run?110:45; // metres per second on the map
   let moved=false;
-  if(vx||vy){S.target=null;const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}moved=step(vx*sp*dt,vy*sp*dt)}
-  else if(S.target){const dy=(S.target.lat-S.me.lat)*M_LAT,dx=(S.target.lng-S.me.lng)*Math.cos(S.me.lat*Math.PI/180)*111320,l=Math.hypot(dx,dy);
-    if(l<2){S.target=null}else{const s=Math.min(l,(l>400?110:60)*dt);moved=step(dx/l*s,dy/l*s);if(!moved)S.target=null}}
-  if(moved){if(S.follow)map.panTo(S.me,{animate:false});
+  if(vx||vy){const l=Math.hypot(vx,vy);vx/=l;vy/=l;const d=sp*Math.min(1,l)*dt;
+    if(S.steer&&S.path&&S.path.length){moved=followPath(d);if(!S.path)S.steer=false}
+    else{S.path=null;S.steer=false;moved=pushAlong(vx,vy,d);
+      if(!moved){ // dead end or no street that way: take the street route toward a point ahead of you
+        const k=Math.cos(S.me.lat*Math.PI/180)*111320,ah=L.latLng(S.me.lat+vy*60/M_LAT,S.me.lng+vx*60/k),nn=nearNodes(ah.lat,ah.lng,1,80);
+        if(nn.length){const p=route(nn[0][0]);if(p&&p.length>1){S.path=p;S.steer=true;moved=followPath(d)}}}}}
+  else{if(S.steer){S.path=null;S.steer=false}if(S.path)moved=followPath((S.path.length>12?110:60)*dt)}
+  if(!moved&&S.mvT&&performance.now()-S.mvT>200){S.mvT=0;const m=meM&&meM.getElement();if(m)m.querySelector('.me').classList.remove('walk')}
+  if(moved){S.mvT=performance.now();placeMe(posOnEdge());S.follow=true;map.panTo(S.me,{animate:false});
     if(!S.last||dist(S.last,S.me)>8)update()}
 })(lastT);
-function step(dx,dy){const n=L.latLng(S.me.lat+dy/M_LAT,S.me.lng+dx/(Math.cos(S.me.lat*Math.PI/180)*111320));
-  if(!inBanqiao(n))return false;S.head=Math.atan2(dx,dy)*180/Math.PI;placeMe(n);if(!S.follow&&(dx||dy))S.follow=true;return true}
-
 
 // ---------- walking distance along streets (data/walk.json: Banqiao's walkable roads, no expressways) ----------
 const WK={ok:false};
@@ -200,9 +227,10 @@ fetch('data/walk.json').then(r=>r.json()).then(w=>{
   const deg=new Int32Array(n+1);for(let i=0;i<w.e.length;i+=3){deg[w.e[i]+1]++;deg[w.e[i+1]+1]++}
   for(let i=0;i<n;i++)deg[i+1]+=deg[i];
   const to=new Int32Array(deg[n]),len=new Float64Array(deg[n]),fill=deg.slice(0,n);
-  for(let i=0;i<w.e.length;i+=3){const a=w.e[i],b=w.e[i+1],l=w.e[i+2];to[fill[a]]=b;len[fill[a]++]=l;to[fill[b]]=a;len[fill[b]++]=l}
+  for(let i=0;i<w.e.length;i+=3){const a=w.e[i],b=w.e[i+1],l=Math.max(.01,Math.hypot((X[a]-X[b])*Math.cos(Y[a]*Math.PI/180)*111320,(Y[a]-Y[b])*M_LAT));to[fill[a]]=b;len[fill[a]++]=l;to[fill[b]]=a;len[fill[b]++]=l}
   const G=new Map();for(let i=0;i<n;i++){const k=Math.floor(X[i]/.001)+','+Math.floor(Y[i]/.001);if(!G.has(k))G.set(k,[]);G.get(k).push(i)}
-  Object.assign(WK,{ok:true,n,X,Y,off:deg,to,len,G,dist:new Float64Array(n)});
+  Object.assign(WK,{ok:true,n,X,Y,off:deg,to,len,G,dist:new Float64Array(n)});RPG.setPaths(WK);
+  if(S.me){snapMe(S.me);placeMe(posOnEdge());}
   if(S.me)update(true);
 }).catch(()=>{});
 function nearNodes(lat,lng,k,maxD){ // up to k nearest street nodes within maxD metres: [[node,metres],...]
@@ -220,7 +248,8 @@ let wFrom=null;
 function walkRun(max){ // Dijkstra from where you stand, up to max metres
   const D=WK.dist;D.fill(Infinity);const H=[];const push=(d,q)=>{H.push([d,q]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
   const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
-  for(const [q,d] of nearNodes(S.me.lat,S.me.lng,3,150))if(d<D[q]){D[q]=d;push(d,q)}
+  if(S.ea!=null){const L0=eLen(S.ea,S.eb);for(const [q,d] of [[S.ea,S.et*L0],[S.eb,(1-S.et)*L0]])if(d<D[q]){D[q]=d;push(d,q)}}
+  else for(const [q,d] of nearNodes(S.me.lat,S.me.lng,3,150))if(d<D[q]){D[q]=d;push(d,q)}
   while(H.length){const [d,u]=pop();if(d>D[u]||d>max)continue;for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<D[v]&&nd<=max){D[v]=nd;push(nd,v)}}}
   wFrom=S.me;drawReach(max)}
 function walkD(it){if(it.area&&polyD(S.me,it.g)===0)return 0;let b=Infinity;for(const [q,d] of snaps(it))b=Math.min(b,WK.dist[q]+d);return b}
@@ -231,7 +260,7 @@ function drawReach(max){const segs=[],D=WK.dist;
       if(D[v]<=max)segs.push([[WK.Y[u],WK.X[u]],[WK.Y[v],WK.X[v]]]);
       else{const t=Math.max(0,Math.min(1,(max-D[u])/WK.len[e]));segs.push([[WK.Y[u],WK.X[u]],[WK.Y[u]+(WK.Y[v]-WK.Y[u])*t,WK.X[u]+(WK.X[v]-WK.X[u])*t]])}}}
   if(reach)map.removeLayer(reach);
-  reach=L.polyline(segs,{renderer:reachR,color:'#ff5a1f',weight:4,opacity:.75,lineCap:'round',interactive:false}).addTo(map)}
+  reach=L.polyline(segs,{renderer:reachR,color:'#ff7a1f',weight:3,opacity:.5,lineCap:'round',interactive:false}).addTo(map)}
 
 // ---------- what's near ----------
 function itemD(it){if(it.line)return Math.min(...linesOf(it.g).map(c=>lineD(S.me,c)));if(it.area)return polyD(S.me,it.g);return dist(S.me,it)}
@@ -294,11 +323,39 @@ links();
 
 // ---------- start: pick a station ----------
 function stationsUI(){$('#stations').innerHTML=STATIONS.map(([c,n],i)=>`<button type="button" data-i="${i}"><i style="background:${lineC(c)};color:${c[0]==='Y'?'#3d3000':'#fff'}">${c}</i>${esc(n)}</button>`).join('')}
-$('#stations').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=STATIONS[+b.dataset.i];$('#pick').hidden=true;goTo([s[2],s[3]],17)};
+$('#stations').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=STATIONS[+b.dataset.i];$('#pick').hidden=true;goTo([s[2],s[3]],18)};
 $('#where').onclick=()=>{$('#pick').hidden=false};
 $('#pick').onclick=e=>{if(e.target.id==='pick'&&S.me)$('#pick').hidden=true};
 let saved=null;try{saved=JSON.parse(localStorage.getItem('fuhMe'))}catch(e){}
-if(saved&&saved.length===2){placeMe(saved);map.setView(S.me,17,{animate:false});$('#where span').textContent='換站'}else{$('#pick').hidden=false}
+function readHomes0(){try{const a=JSON.parse(localStorage.getItem('fuh.homes.v1')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+if(location.hash.includes('home=')&&!(saved&&saved.length===2)){const m0=location.hash.match(/home=([^&]+)/);const h0=readHomes0().find(x=>{try{return x.id===decodeURIComponent(m0[1])}catch(e){return false}});if(h0)saved=[h0.lat,h0.lng]}
+if(saved&&saved.length===2){placeMe(saved);map.setView(S.me,18,{animate:false});$('#where span').textContent='換站'}else{$('#pick').hidden=false}
 $('#stations').addEventListener('click',()=>{$('#where span').textContent='換站'});
-window.FUH={map,S,D,WK,goTo,update};
+
+// ---------- homes you've had estimated (kept only in this browser: localStorage fuh.homes.v1, written by the estimator) ----------
+const HK='fuh.homes.v1',homeL=L.layerGroup().addTo(map);let homes=[];
+const wan=v=>v==null||v===''||isNaN(v)?'':Math.round(+v).toLocaleString('zh-TW')+' 萬';
+function readHomes(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function homePopup(h){const gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*100):null;
+  return `<div class="hp"><b>${esc(h.name||h.addr||'估過的房子')}</b>${h.approx?' <span class="ap">約略位置</span>':''}<br>`+
+  `<span class="mu">${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':''].filter(Boolean).join(' · '))}</span>`+
+  `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b></div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
+  (gap!=null?`<div class="gap ${gap>0?'hi':'lo'}">開價${gap>0?'比估價高 ':'比估價低 '}${Math.abs(gap)}%</div>`:'')+
+  `<span class="mu">${h.t?esc(new Date(h.t).toLocaleDateString('zh-TW'))+' 估價':''}</span>`+
+  `<div class="hb"><button type="button" class="hwalk" data-id="${esc(h.id)}">走到這裡</button>${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">原物件頁</a>`:''}<button type="button" class="hdel" data-id="${esc(h.id)}">刪除</button></div></div>`}
+function drawHomes(){homes=readHomes().filter(h=>h&&h.area==='banqiao'&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
+  for(const h of homes){const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}"><i><em>🏠</em></i><span>${h.est?'估 '+wan(h.est):'估過'}</span></div>`,iconSize:[30,30],iconAnchor:[15,30]});
+    h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:800,title:h.name||h.addr||''}).bindPopup(()=>homePopup(h),{minWidth:220}).addTo(homeL)}
+  const n=$('#homeN');if(n){n.textContent=homes.length;n.parentElement.hidden=!homes.length}}
+map.on('popupopen',e=>{const el=e.popup.getElement();
+  const w=el.querySelector('.hwalk');if(w)w.onclick=()=>{const h=homes.find(x=>x.id===w.dataset.id);if(h){walkTo(L.latLng(h.lat,h.lng));map.closePopup()}};
+  const d=el.querySelector('.hdel');if(d)d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='確定刪除？';return}
+    const all=readHomes().filter(x=>x.id!==d.dataset.id);try{localStorage.setItem(HK,JSON.stringify(all))}catch(e){}map.closePopup();drawHomes()}});
+addEventListener('storage',e=>{if(e.key===HK)drawHomes()});addEventListener('fuh-homes',drawHomes);addEventListener('focus',drawHomes);
+drawHomes();
+function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)return false;let id;try{id=decodeURIComponent(m[1])}catch(e){return false}
+  const h=homes.find(x=>x.id===id);if(!h)return false;$('#pick').hidden=true;S.follow=false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>h._m.openPopup(),50);return true}
+addEventListener('hashchange',()=>{drawHomes();openHomeFromHash()});
+const fromHash=openHomeFromHash();
+window.FUH={map,S,D,WK,goTo,update,drawHomes,pushAlong,uvec,bestTurn};
 })();

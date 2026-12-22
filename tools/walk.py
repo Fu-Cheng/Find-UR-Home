@@ -22,17 +22,24 @@ for g in d['geometry']:
         use[ids[0]]+=1;use[ids[-1]]+=1
 # keep junctions (used >=2) and endpoints; compress interior vertices
 keep=set(i for i,c in use.items() if c>=2)
+from shapely.geometry import LineString
 E={}
+def addE(a,b,l):
+    if a==b: return
+    k=(min(a,b),max(a,b))
+    if k not in E or E[k]>l: E[k]=l
 for ids in lines:
-    a=ids[0];acc=0
+    st=0
     for j in range(1,len(ids)):
-        acc+=L(nodes[ids[j-1]],nodes[ids[j]])
         if ids[j] in keep or j==len(ids)-1:
-            b=ids[j]
-            if a!=b:
-                k=(min(a,b),max(a,b))
-                if k not in E or E[k]>acc: E[k]=acc
-            a=ids[j];acc=0
+            piece=ids[st:j+1]
+            if len(piece)>2:
+                sl=LineString([nodes[i] for i in piece]).simplify(0.000012)
+                pts=[nid(p) for p in sl.coords]
+                pts[0]=piece[0];pts[-1]=piece[-1]
+            else: pts=piece
+            for q in range(1,len(pts)): addE(pts[q-1],pts[q],L(nodes[pts[q-1]],nodes[pts[q]]))
+            st=j
 used=sorted(set(x for k in E for x in k));re={o:n for n,o in enumerate(used)}
 N=[[round(nodes[o][0],6),round(nodes[o][1],6)] for o in used]
 Ed=[[re[a],re[b],round(l,1)] for (a,b),l in E.items()]
