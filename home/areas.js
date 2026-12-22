@@ -3,5 +3,5 @@
 window.AREAS = [
   {county: '新北市', town: '板橋區', links: [['估合理房價', 'banqiao/'], ['看附近設施地圖', 'banqiao/map/'], ['看建商新建案', 'new/#banqiao']]},
   {county: '新竹縣', town: '竹北市', links: [['估合理房價', 'zhubei/'], ['看建商新建案', 'new/#zhubei']]},
-  {county: '台北市', town: '萬華區', links: [['估合理房價', 'wanhua/'], ['看建商新建案', 'new/#wanhua']]},
+  {county: '台北市', town: '萬華區', links: [['估合理房價', 'wanhua/'], ['看附近設施地圖', 'wanhua/map/'], ['看建商新建案', 'new/#wanhua']]},
 ];

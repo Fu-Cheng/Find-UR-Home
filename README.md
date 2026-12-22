@@ -54,6 +54,10 @@
 - `data/name.json`：社區名稱 → 門牌。來源是預售登錄的案名（用簽約日期、總價、樓層對到門牌）和 Overture／OpenStreetMap 的大樓名稱，對不到就留空。
 - 估過的房子存在使用者瀏覽器的 localStorage（`fuh.homes.v1`，由 `avm/app.js` 的 `keep` 寫入，`banqiao/map/` 讀取），不上傳、不進 repo。
 
+## 萬華（wanhua/）
+- 估價頁和板橋、竹北共用 `avm/`，設施地圖共用 `banqiao/map/` 的程式，只在頁面裡用 `window.MAPAREA` 換設定，資料在 `wanhua/map/data/`
+- 模型用萬華、中正、大同三區的成交訓練，準度只算萬華：2026 年 5 月以後 162 筆，誤差中位數 5.4%
+
 ## 新建案（new/）
 - 網址：https://fu-cheng.github.io/Find-UR-Home/new/#banqiao 和 #zhubei。列出建商或代銷正在賣的預售屋和新成屋
 - 自動更新：`.github/workflows/newcase.yml` 每月 2、12、22 日執行，資料有變才推送。下載失敗、日期倒退或筆數突然變少時不寫入，頁面維持舊資料，GitHub 會寄失敗通知

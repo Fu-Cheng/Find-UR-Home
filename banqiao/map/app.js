@@ -28,11 +28,19 @@ const CAT={
 };
 const MAPC={substation:'power',tower:'power',fire:'police'}; // data category -> chip
 const SUB={substation:'變電所',tower:'高壓電塔',fire:'消防隊',police:'警察',cemetery:'墓地'};
-const STATIONS=[
+// The district. Banqiao by default; another district's page (wanhua/map/) sets window.MAPAREA before loading this file
+// and keeps its own data/ folder next to its index.html.
+const AREA=Object.assign({key:'banqiao',town:'板橋區',outline:'data/banqiao.json',me:'fuhMe',
+  start:[25.0145,121.462993],view:[25.012,121.462],bounds:[[24.9721,121.4244],[25.0398,121.489]],
+  s591:'regionid=3&section=26',sinyi:'NewTaipei-city/220-zip',yungching:'新北市-板橋區',
+  stations:[
   ['BL05','亞東醫院',24.998261,121.452532],['BL06','府中',25.00877,121.459281],['BL07','板橋',25.0145,121.462993],
   ['BL08','新埔',25.023461,121.468308],['BL09','江子翠',25.030424,121.472777],
-  ['Y15','板新',25.014475,121.472369],['Y16','板橋',25.015542,121.464619],['Y17','新埔民生',25.026152,121.466694]];
-const lineC=c=>c[0]==='Y'?'#f5c400':'#0070bd';
+  ['Y15','板新',25.014475,121.472369],['Y16','板橋',25.015542,121.464619],['Y17','新埔民生',25.026152,121.466694]],
+  origins:[{n:'捷運海山站',k:'板南線',lat:24.985318,lng:121.448786},{n:'捷運中原站',k:'環狀線',lat:25.008178,lng:121.484274},
+  {n:'板橋車站',k:'台鐵・高鐵',lat:25.01376,lng:121.4642},{n:'浮洲車站',k:'台鐵',lat:25.004192,lng:121.444762}]},window.MAPAREA);
+const STATIONS=AREA.stations;
+const lineC=c=>({Y:'#f5c400',G:'#008659'})[c[0]]||'#0070bd';
 
 // ---------- state ----------
 const S={on:{},R:300,me:null,head:0,follow:true,target:null,keys:new Set(),joy:[0,0],last:null};
@@ -56,7 +64,7 @@ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString
 
 // ---------- map ----------
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
-const map=L.map('map',{zoomControl:false,minZoom:13,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView([25.012,121.462],16);
+const map=L.map('map',{zoomControl:false,minZoom:13,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true}).setView(AREA.view,16);
 map.attributionControl.setPrefix(false);if(!touch)L.control.zoom({position:'bottomleft'}).addTo(map);
 map.createPane('mask').style.zIndex=350;map.createPane('areas').style.zIndex=360;
 map.attributionControl.addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Overture Maps');
@@ -70,7 +78,7 @@ const areaLayers={park:L.layerGroup(),school:L.layerGroup(),hospital:L.layerGrou
 function icon(cat,size){const C=CAT[cat];return L.divIcon({className:'',html:`<div class="fi ${size||''}" style="background:${C.c}">${C.e}</div>`,iconSize:size==='big'?[34,34]:size==='sm'?[20,20]:[26,26]})}
 function popup(it){return `<b>${esc(it.n)}</b><br><span style="color:${CAT[it.c].c}">${CAT[it.c].g?'加分':'留意'} · ${esc(it.sub||CAT[it.c].n)}</span><br><span class="pd wi" data-i="${it.i}"></span><br>${walkBtn(L.latLng(it.lat!=null?it.lat:(L.geoJSON(it.g).getBounds().getCenter().lat),it.lng!=null?it.lng:(L.geoJSON(it.g).getBounds().getCenter().lng)))}`}
 
-Promise.all(['data/fac.json','data/villages.json','data/roads.json','data/banqiao.json'].map(u=>fetch(u).then(r=>r.json()))).then(([fac,v,roads,bq])=>{
+Promise.all(['data/fac.json','data/villages.json','data/roads.json',AREA.outline].map(u=>fetch(u).then(r=>r.json()))).then(([fac,v,roads,bq])=>{
   D.fac=fac;D.v=v.v.map(([n,c])=>({n,P:typeof c[0][0][0]==='number'?[c]:c}));D.bq=bq;
   // roads into a coarse grid for the nearest-road lookup
   D.roads=new Map();for(const [n,cs] of roads){const seen=new Set();for(const [x,y] of cs){const k=Math.floor(x/.002)+','+Math.floor(y/.002);if(seen.has(k))continue;seen.add(k);if(!D.roads.has(k))D.roads.set(k,[]);D.roads.get(k).push([n,cs])}}
@@ -106,7 +114,7 @@ function build(){
   // MRT stations
   for(const [code,n,lat,lng] of STATIONS){
     const it={c:'mrt',n:'捷運'+n+'站',sub:code,lat,lng,i:items.length,list:true};items.push(it);
-    const ic=L.divIcon({className:'',html:`<div class="mrt"><i style="background:${lineC(code)}">🚇</i><span>${esc(n)} <small style="color:${lineC(code)==='#f5c400'?'#a07d00':'#0070bd'}">${code}</small></span></div>`,iconSize:[26,26],iconAnchor:[13,13]});
+    const ic=L.divIcon({className:'',html:`<div class="mrt"><i style="background:${lineC(code)}">🚇</i><span>${esc(n)} <small style="color:${lineC(code)==='#f5c400'?'#a07d00':lineC(code)}">${code}</small></span></div>`,iconSize:[26,26],iconAnchor:[13,13]});
     L.marker([lat,lng],{icon:ic,title:it.n,zIndexOffset:500}).bindPopup(()=>popup(it)).addTo(layers.mrt);
   }
   // 板橋車站 (台鐵・高鐵) shares the BL07 station
@@ -166,9 +174,7 @@ function followPath(dist){let moved=false,guard=0;
     const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
   if(S.path&&!S.path.length)S.path=null;return moved}
 // 走到這裡 starts from a station: the nearest MRT, TRA or HSR station by street, with the others one tap away
-const ORIG=[...STATIONS.map(([c,n,la,ln])=>({n:'捷運'+n+'站',k:c[0]==='Y'?'環狀線':'板南線',lat:la,lng:ln})),
-  {n:'捷運海山站',k:'板南線',lat:24.985318,lng:121.448786},{n:'捷運中原站',k:'環狀線',lat:25.008178,lng:121.484274},
-  {n:'板橋車站',k:'台鐵・高鐵',lat:25.01376,lng:121.4642},{n:'浮洲車站',k:'台鐵',lat:25.004192,lng:121.444762}];
+const ORIG=[...STATIONS.map(([c,n,la,ln])=>({n:'捷運'+n+'站',k:({Y:'環狀線',G:'松山新店線'})[c[0]]||'板南線',lat:la,lng:ln})),...AREA.origins];
 const FAR=2500; // metres: farther than this we just say how far it is
 function distsFrom(q,max){const n=WK.n,Dd=new Float64Array(n).fill(Infinity),H=[];
   const push=(d,x)=>{H.push([d,x]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
@@ -191,17 +197,18 @@ function walkFrom(oi,ll){if(!WK.ok)return;const o=ORIG[oi];map.closePopup();
   startAt([o.lat,o.lng]);const nn=nearNodes(ll.lat,ll.lng,1,250);if(!nn.length)return;const p=route(nn[0][0]);if(!p)return;
   S.path=p;S.follow=true;map.setView(S.me,Math.max(map.getZoom(),17),{animate:false});if(innerWidth<=760)peek(true)}
 function startAt(ll){ll=L.latLng(ll);if(WK.ok&&snapMe(ll))ll=posOnEdge();placeMe(ll);update(true)}
-function save(){try{localStorage.setItem('fuhMe',JSON.stringify([S.me.lat,S.me.lng]))}catch(e){}}
+function save(){try{localStorage.setItem(AREA.me,JSON.stringify([S.me.lat,S.me.lng]))}catch(e){}}
 let zT=0;map.on('zoomstart zoomend',()=>{zT=performance.now()});
 map.on('dragstart',()=>{S.follow=false});
 const walkBtn=ll=>`<div class="wc" data-ll="${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}"></div>`;
 map.on('click',e=>{if(performance.now()-zT<450)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}
   const v=village(e.latlng),r=road(e.latlng);
   L.popup({className:'tp',offset:[0,-4]}).setLatLng(e.latlng).setContent(`<b>${esc(r||v||'這裡')}</b>${v&&r?`<br><span class="mu">${esc(v)}</span>`:''}${walkBtn(e.latlng)}`).openOn(map)});
-map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');
+map.on('popupopen',fillPopup);
+function fillPopup(e){const el=e.popup.getElement();const pd=el.querySelector('.pd');
   if(pd&&S.me){const it=D.items[+pd.dataset.i];pd.textContent=''}
   const wc=el.querySelector('.wc');if(wc){const [la,ln]=wc.dataset.ll.split(',').map(Number);wc.innerHTML=walkChoices(L.latLng(la,ln));e.popup._updateLayout();e.popup._updatePosition();if(e.popup._adjustPan)e.popup._adjustPan()}
-  el.querySelectorAll('.walk,.walk2').forEach(b=>b.onclick=()=>{const [la,ln]=b.dataset.ll.split(',').map(Number);walkFrom(+b.dataset.o,L.latLng(la,ln))})});
+  el.querySelectorAll('.walk,.walk2').forEach(b=>b.onclick=()=>{const [la,ln]=b.dataset.ll.split(',').map(Number);walkFrom(+b.dataset.o,L.latLng(la,ln))})}
 let lastT=performance.now();
 (function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(!S.me||!WK.ok||S.ea==null)return;
   let moved=false;if(S.path)moved=followPath((S.path.length>12?90:50)*dt);
@@ -222,6 +229,7 @@ fetch('data/walk.json').then(r=>r.json()).then(w=>{
   const G=new Map();for(let i=0;i<n;i++){const k=Math.floor(X[i]/.001)+','+Math.floor(Y[i]/.001);if(!G.has(k))G.set(k,[]);G.get(k).push(i)}
   Object.assign(WK,{ok:true,n,X,Y,off:deg,to,len,G,dist:new Float64Array(n)});RPG.setPaths(WK);
   if(S.me)startAt(S.me);
+  if(map._popup&&map._popup.isOpen())fillPopup({popup:map._popup}); // opened before the streets had loaded
   if(S.me)update(true);
 }).catch(()=>{});
 function nearNodes(lat,lng,k,maxD){ // up to k nearest street nodes within maxD metres: [[node,metres],...]
@@ -270,10 +278,10 @@ function update(force){if(!S.me||!D.items.length)return;const now=performance.no
     const key=it.c+'|'+it.n;if(seen.has(key))continue;seen.add(key);near[g].push([d,it])}
   for(const g of [1,0])near[g].sort((a,b)=>a[0]-b[0]);
   $('#nGood').textContent=near[1].length;$('#nBad').textContent=near[0].length;
-  const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^[BY]/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}${CAT[it.c].g&&WK.ok&&d>=1?' · '+Math.max(1,Math.round(d/80))+' 分':''}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
+  const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^(BL|Y|G)\d/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}${CAT[it.c].g&&WK.ok&&d>=1?' · '+Math.max(1,Math.round(d/80))+' 分':''}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
   $('#lGood').innerHTML=li(near[1]);$('#lBad').innerHTML=li(near[0]);
   const v=village(S.me),r=road(S.me);here={v,road:r};
-  $('#locV').textContent=v||'板橋區';$('#locR').textContent=r?'近 '+r:'';
+  $('#locV').textContent=v||AREA.town;$('#locR').textContent=r?'近 '+r:'';
   links();
 }
 for(const ul of ['#lGood','#lBad'])$(ul).addEventListener('click',e=>{const l=e.target.closest('li[data-i]');if(!l)return;const it=D.items[+l.dataset.i];
@@ -303,10 +311,10 @@ const OPT={
  park:['車位',[['','不限'],['1','要車位'],['0','不要車位']]]};
 $('#filters').innerHTML=Object.entries(OPT).map(([k,[lab,o]])=>`<label for="f-${k}">${lab}</label><select id="f-${k}" data-k="${k}">`+o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'</select>').join('');
 document.querySelectorAll('#filters select').forEach(s=>{s.value=F[s.dataset.k]||'';s.onchange=()=>{F[s.dataset.k]=s.value;try{localStorage.setItem('fuhFilter',JSON.stringify(F))}catch(e){}links()}});
-function links(){const rd=(here.road||'').replace(/\d+巷.*$/,''),A='新北市-板橋區';
+function links(){const rd=(here.road||'').replace(/\d+巷.*$/,''),A=AREA.yungching;
   const shape={'大樓':2,'華廈':2,'公寓':1,'透天':3}[F.type];
-  const u591='https://sale.591.com.tw/?shType=list&regionid=3&section=26&kind=9'+(F.room?'&room='+F.room:'')+(shape?'&shape='+shape:'')+(rd?'&keywords='+encodeURIComponent(rd):'');
-  const uSy='https://www.sinyi.com.tw/buy/list/NewTaipei-city/220-zip';
+  const u591='https://sale.591.com.tw/?shType=list&'+AREA.s591+'&kind=9'+(F.room?'&room='+F.room:'')+(shape?'&shape='+shape:'')+(rd?'&keywords='+encodeURIComponent(rd):'');
+  const uSy='https://www.sinyi.com.tw/buy/list/'+AREA.sinyi;
   const uYc='https://buy.yungching.com.tw/list/'+encodeURIComponent(A)+'_c'+(rd?'/'+encodeURIComponent(rd)+'_kw':'');
   $('#links').innerHTML=[['591',u591,'#f05a24'],['信義房屋',uSy,'#2f7d32'],['永慶房屋',uYc,'#c8102e']].map(([n,u,c])=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="background:${c}">${n}</a>`).join('')}
 links();
@@ -330,7 +338,7 @@ function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i
 $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.some(x=>x.id===undo.h.id))all.splice(Math.min(undo.i,all.length),0,undo.h);writeHomes(all);
   $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
 function selectHome(h){h._m.openPopup()}
-function drawHomes(){homes=readHomes().filter(h=>h&&h.area==='banqiao'&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
+function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
   for(const h of homes){const sel=false;
     const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.est?'估 '+wan(h.est):'查過'}</span><button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
     const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
@@ -339,7 +347,7 @@ function drawHomes(){homes=readHomes().filter(h=>h&&h.area==='banqiao'&&isFinite
   $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;}
 map.on('popupopen',e=>{const d=e.popup.getElement().querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id)});
 addEventListener('storage',e=>{if(e.key===HK)drawHomes()});addEventListener('fuh-homes',drawHomes);addEventListener('focus',drawHomes);
-const BQB=L.latLngBounds([24.9721,121.4244],[25.0398,121.489]);
+const BQB=L.latLngBounds(AREA.bounds);
 function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});return}
   if(homes.length===1){map.setView([homes[0].lat,homes[0].lng],17);return}
   map.fitBounds(L.latLngBounds(homes.map(h=>[h.lat,h.lng])),{padding:[60,60],maxZoom:17})}
@@ -348,8 +356,8 @@ function openHomeFromHash(){const m=location.hash.match(/home=([^&]+)/);if(!m)re
   const h=homes.find(x=>x.id===id);if(!h)return false;map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>selectHome(h),50);return true}
 addEventListener('hashchange',()=>{drawHomes();openHomeFromHash()});
 drawHomes();
-let saved=null;try{saved=JSON.parse(localStorage.getItem('fuhMe'))}catch(e){}
-placeMe(saved&&saved.length===2?saved:homes.length?[homes[0].lat,homes[0].lng]:[25.0145,121.462993]);
+let saved=null;try{saved=JSON.parse(localStorage.getItem(AREA.me))}catch(e){}
+placeMe(saved&&saved.length===2?saved:homes.length?[homes[0].lat,homes[0].lng]:AREA.start);
 if(!openHomeFromHash()){fitHomes();if(homes.length===1)setTimeout(()=>selectHome(homes[0]),50)}
 window.FUH={map,S,D,WK,update,drawHomes,walkFrom,fromStations};
 })();
