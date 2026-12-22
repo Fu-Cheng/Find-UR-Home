@@ -369,6 +369,8 @@ $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.so
 function selectHome(h){h._m.openPopup()}
 // 屋齡：估價頁存的表單裡有；預售屋顯示「預售」
 const homeAge=h=>{const f=h.form||{};if(f.pre===true||f.pre==='true'||h.pre)return'預售';const a=h.age??f.age;return a===''||a==null||!isFinite(+a)?'':'屋齡 '+(+(+a).toFixed(1))+' 年'};
+// 左上角回到這一區的估價頁（FC：從地圖退不回估房價）
+(()=>{const b=document.querySelector('#top .brand');if(!b)return;b.href='../';b.setAttribute('aria-label','回到'+(b.querySelector('span')?.textContent||'')+'估房價');const t=b.querySelector('b');if(t)t.textContent='‹ 估房價'})();
 const homeSort=(a,b)=>(a.pos??-1)-(b.pos??-1)||(a.t<b.t?1:a.t>b.t?-1:0); // same rule as the estimator: unsorted (newest first), then pos
 function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng)).sort(homeSort);homeL.clearLayers();
   for(const h of homes){const sel=false;
