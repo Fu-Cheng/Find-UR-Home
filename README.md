@@ -30,3 +30,5 @@
 - `avm/`：兩頁共用的程式。`app.js` 頁面、`engine.js` 估價、`listing.js` 把辨識出的文字整理成欄位、`ocr/` 文字辨識
 - 各區的 `data/`：由內政部實價登錄訓練的模型、成交和門牌（門牌：Overture Maps）
 - 文字辨識：PP-OCRv5 mobile 模型（PaddleOCR，Apache-2.0）和 ONNX Runtime Web 1.24.3（MIT）
+- `data/hist.json`：2012 年 8 月以後的實價登錄成交，用樓層和坪數找同一戶的前次成交
+- `data/extra.json`：學區（新北市、新竹縣 115 學年度公告）、嫌惡設施（Overture Maps／OpenStreetMap）、板橋的使用執照與營造廠等級（新北市政府資料開放平臺）

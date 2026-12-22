@@ -7,6 +7,7 @@ function normAddr(a){
   return a.replace(/(\d+)段/g,(m,n)=>han(n)+'段').replace(/(\d+)(?=[路街])/g,(m,n)=>han(n));
 }
 const ST=/^(.+?[路街道](?:[東西南北]?[一二三四五六七八九十]+段|[東西南北]段)?(?:\d+巷)?(?:\d+弄)?)(?:(\d+)(?:之\d+)?號?)?/;
+const digits=s=>s.replace(/[一二三四五六七八九十]+(?=樓|$)/g,m=>{const [a,b]=m.includes('十')?m.split('十'):[null,m];return String((a===null?0:(a?HAN.indexOf(a):1)*10)+(b?HAN.indexOf(b):0))});
 function makeEngine({cfg,deals,trees,addr}){
   const dist=(x,y,a,b)=>Math.hypot((x-a)*cfg.kx,(y-b)*cfg.ky);
   const streets=new Map(addr.map(r=>[r[0],r]));
@@ -25,8 +26,8 @@ function makeEngine({cfg,deals,trees,addr}){
     const s=m[1],n=m[2]?+m[2]:null,r=streets.get(s);
     if(!r)return {street:s,missing:true,hint:[...streets.keys()].filter(k=>k.startsWith(s.slice(0,3))&&!/[巷弄]/.test(k)).slice(0,6)};
     if(n==null)return {street:s,no:null};
-    let b=null;for(let i=1;i<r.length;i+=3){const e=Math.abs(r[i]-n)+((r[i]-n)%2?.5:0);if(!b||e<b.e)b={e,no:r[i],x:120.9+r[i+1]/1e5,y:24.7+r[i+2]/1e5};}
-    return {street:s,no:n,x:b.x,y:b.y,exact:b.no===n,near:b.no,far:Math.abs(b.no-n)>20};
+    let b=null;for(let i=1;i<r.length;i+=3){const e=Math.abs(r[i]-n)+((r[i]-n)%2?.5:0);if(!b||e<b.e)b={e,i:(i-1)/3,no:r[i],x:120.9+r[i+1]/1e5,y:24.7+r[i+2]/1e5};}
+    return {street:s,no:n,i:b.i,x:b.x,y:b.y,exact:b.no===n,near:b.no,far:Math.abs(b.no-n)>20};
   }
   function buildings(street,max=24){ // 這條路上有成交的房子，給只知道路名的人挑
     const G=new Map();
@@ -56,16 +57,44 @@ function makeEngine({cfg,deals,trees,addr}){
   }
   const nearest=(o,x,y)=>Object.entries(o).map(([n,p])=>({n,km:dist(x,y,p[0],p[1])})).sort((a,b)=>a.km-b.km)[0];
   function parking(x,y,age,type){let s=0,w=0;for(const [a,b,p,g,t] of cfg.pk){if(type&&t!==type)continue;const k=Math.exp(-dist(x,y,a,b)/.25)*Math.exp(-Math.abs(g-(age??10))/6);s+=k*p;w+=k;}return w>1e-9?Math.round(s/w/5)*5:type===2?80:155;}
-  // q: x,y,kc,pg(不含車位坪數),fl,tf,age,rm,npk,mez,com,lnd,ppe(車位總價)
+  // 同一戶過去的成交。hist：{路名門牌號:[[戶別,樓層,總坪,車位坪,民國日期,總價萬,車位數,旗標(1預售簽約 2特殊交易 4登錄備註有非自然身故),總樓層]]}
+  let hist=null,ex=null;
+  const same=(r,q)=>r[1]===(q.kc===3?0:q.fl)&&(Math.abs(r[2]-q.area)<=.06||(q.npk?q.pa!=null&&Math.abs(r[2]-r[3]-(q.area-q.pa))<=.12&&r[3]!==r[2]:r[3]>0&&Math.abs(r[2]-r[3]-q.area)<=.06));
+  const day=d=>`${Math.floor(d/1e4)+1911}-${String(Math.floor(d/100)%100).padStart(2,'0')}-${String(d%100).padStart(2,'0')}`;
+  function history(door,q){ // 回傳各戶的成交，新的在前；戶別不同但同層同坪數時會有多戶
+    const G=new Map();for(const r of hist?.[door]||[]){if(!same(r,q))continue;const k=digits(r[0]),l=G.get(k)||[];l.push({d:day(r[4]),t:r[5],area:r[2],npk:r[6],pre:!!(r[7]&1),sp:!!(r[7]&2),bad:!!(r[7]&4)});G.set(k,l);}
+    return [...G].map(([unit,deals])=>({unit,deals:deals.sort((a,b)=>a.d<b.d?1:-1)}));
+  }
+  function doorOf(street,q){ // 只知道路名：樓層、總樓層、坪數都相同的成交只落在一個門牌時，就是那一棟
+    if(!hist||q.fl==null||q.tf==null||!q.area)return null;const S=new Set();
+    for(const k in hist){if(!k.startsWith(street))continue;const s=k.replace(/\d+$/,'');if(s!==street&&!/^\d+[巷弄]/.test(s.slice(street.length)))continue;
+      if(hist[k].some(r=>r[1]===q.fl&&r[8]===q.tf&&Math.abs(r[2]-q.area)<=.02))S.add(k);}
+    return S.size===1?[...S][0]+'號':null;
+  }
+  function recent(door,deal,q){ // 前次成交換算到現在的單價（對數）；盲測中只有一年內、或公寓的前次成交有幫助
+    if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&normAddr(r.a).startsWith(door.replace(/號$/,'')));
+    return r&&q.kc!==3&&(cfg.mon-r.mon<=12||q.kc===2)?r.ty+cfg.tiq:null;
+  }
+  const near2=(d,x,y,a,b)=>dist(x,y,a,b)<=d;
+  const REACH={substation:.3,tower:.15,line:.15,waste:.3,gas:.1,funeral:.2,temple:.1,night:.1,industry:.1};
+  function nuisance(x,y){const G={};for(const [c,n,a,b] of ex?.nuis||[]){const k=dist(x,y,a,b);if(k<=REACH[c]&&!(G[c]?.km<=k))G[c]={c,n,km:k,m:(G[c]?.m||0)+1};else if(G[c]&&k<=REACH[c])G[c].m++}return Object.values(G).sort((a,b)=>a.km-b.km);}
+  function zone(l){const s=ex?.s[l.street];if(!s||l.i==null)return null;let i=l.i,k=-1;for(let j=0;j<s.length;j+=2){if(i<s[j]){k=s[j+1];break}i-=s[j]}return k<0?null:{li:ex.li[k],el:ex.zone[k][0],jh:ex.zone[k][1]};}
+  function builder(l,q){ // 使用執照：先看同門牌，再看緊鄰、同樓高、同年份的一張
+    if(!ex?.bld)return null;const y=cfg.year-(q.age??-99);let b=null;
+    for(const r of ex.bld){const k=dist(l.x,l.y,r[1],r[2]),eq=r[0]===l.street+l.no+'號',dy=Math.abs(r[4]-y);if(!(dy<=1.6)||r[3]!==q.tf||!(eq||k<.045))continue;const s=(eq?0:1)+k*10+dy*.2;if(!b||s<b.s)b={s,eq,r};}
+    if(!b)return null;const r=b.r,c=ex.co||{};return {exact:b.eq,addr:r[0],year:Math.floor(r[4]),homes:r[5],dev:r[6],trust:!!r[7],con:r[8],grade:r[9],gy:r[10],pr:r[11],pn:r[12],devS:c[r[6]]?.d,conS:c[r[8]]?.c};
+  }
+  // q: x,y,kc,pg(不含車位坪數),fl,tf,age,rm,npk,mez,com,lnd,ppe(車位總價),prior(同一戶前次成交換算現在的單價對數)
   function estimate(q){
     const c=comps(q),near=cfg.geo.map(g=>{const b=nearest(g.p,q.x,q.y);return {k:g.k,label:g.n,name:Object.keys(g.p).length>1&&!g.anon?b.n:null,km:b.km}});
     const f={x:q.x,y:q.y,mon:cfg.mon,pg:q.pg,fl:q.fl,tf:q.tf,flr:q.fl&&q.tf?q.fl/q.tf:null,kc:q.kc,age:q.age,rm:q.rm||null,npk:q.npk,mez:q.mez?1:0,com:q.com?1:0,roof:q.roof?1:0,lp:q.kc===3?q.lnd:null,pre:0,...(cfg.nocu?.includes(q.kc)?{cu:null,cw:null,c1:null}:{cu:c.cu,cw:c.cw,c1:c.c1})};
     for(const g of near)f[g.k]=g.km;
-    const v=cfg.fn.map(k=>f[k]);const m=run(.5,v),lo=run(.1,v),hi=run(.9,v),Q=cfg.q[q.kc===0?0:q.kc===3?2:1];
+    const v=cfg.fn.map(k=>f[k]);let m=run(.5,v),lo=run(.1,v),hi=run(.9,v);const Q=cfg.q[q.kc===0?0:q.kc===3?2:1];
+    if(q.prior!=null){const s=.5*(q.prior-m);m+=s;lo+=s;hi+=s;}
     const l=m-Math.max(m-lo,.04)-Q,h=m+Math.max(hi-m,.04)+Q,T=u=>Math.exp(u)*q.pg+q.ppe;
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},history,doorOf,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};

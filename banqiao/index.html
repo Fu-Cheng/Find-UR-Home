@@ -35,15 +35,16 @@
 </form><p class="mut" style="margin-top:12px" id="eg">目前填的是示範條件，開價是假設的。</p></section>
 </div><div class="col">
 <section id="out" aria-live="polite"><div id="say">載入成交資料…</div><div id="res"></div></section>
+<section id="ctx" aria-live="polite"></section>
 <section><h2>最相近的 5 筆成交</h2><p class="mut">依距離、屋齡、坪數和成交時間挑選。單價不含車位；「換算現在」是依同棟房價走勢調整。</p><ul id="comps"></ul></section>
 <section><h2>一半的估價誤差在 5.5% 以內</h2><p>用 2026 年 5 月以後的 471 筆成交盲測，模型訓練時沒看過這些成交。下面是各型態誤差的中位數。</p>
 <div class="acc" id="acc"></div>
-<ul class="n"><li>區間目標是涵蓋 80% 的成交，盲測實際涵蓋 82%。</li><li>公寓誤差約 10%，屋況和頂樓加蓋的差別很大，實價登錄看不出來。</li><li>附近相似成交很少時，誤差中位數約 8%，畫面會提醒。</li><li>裝潢、座向、景觀、屋況和增建品質，實價登錄沒有，模型看不到。</li><li>學校只算直線距離，不是學區劃分，學區請以學校公告為準。</li><li>成交沒有把車位價分開登記的，用附近有登記的行情補算。</li></ul></section>
+<ul class="n"><li>區間目標是涵蓋 80% 的成交，盲測實際涵蓋 82%。</li><li>公寓誤差約 10%，屋況和頂樓加蓋的差別很大，實價登錄看不出來。</li><li>附近相似成交很少時，誤差中位數約 8%，畫面會提醒。</li><li>裝潢、座向、景觀、屋況和增建品質，實價登錄沒有，模型看不到。</li><li>這一戶一年內賣過，或是公寓最近兩年半內賣過，前次成交會占一半權重。用 134 戶測試，誤差中位數從 7.4% 降到 6.0%。</li><li>成交沒有把車位價分開登記的，用附近有登記的行情補算。</li></ul></section>
 </div>
 </main>
-<footer class="mut">資料：內政部實價登錄，2026 年第 3 季及最新一期（8 月以後的成交還很少）；門牌與學校位置：Overture Maps。估價供議價參考，不是正式鑑價。已排除親友、員工等特殊交易。文字辨識：PaddleOCR PP-OCRv5（Apache-2.0）。</footer>
+<footer class="mut">資料：內政部實價登錄，2026 年第 3 季及最新一期（8 月以後的成交還很少）；門牌、學校與嫌惡設施位置：Overture Maps；學區：新北市政府 115 學年度公告、使用執照與營造廠等級：新北市政府資料開放平臺。估價供議價參考，不是正式鑑價。已排除親友、員工等特殊交易。文字辨識：PaddleOCR PP-OCRv5（Apache-2.0）。</footer>
 <button id="dock" type="button" hidden><span>合理總價</span><strong id="dk"></strong></button>
 <script src="../avm/engine.js"></script>
 <script src="../avm/listing.js"></script>
-<script>window.AREA={"name": "板橋", "town": "板橋區", "key": "banqiao-avm", "thin": 8, "roof": true, "acc": [["電梯大樓", 4.1, 288], ["華廈", 5.9, 45], ["公寓", 10.1, 131], ["透天厝", 15.7, 7]], "warn": {"3": "板橋透天成交很少，誤差約 16%，結果只能粗略參考。"}, "others": {"竹北市": "../zhubei/"}}</script>
+<script>window.AREA={"name": "板橋", "town": "板橋區", "key": "banqiao-avm", "builder": true, "thin": 8, "roof": true, "acc": [["電梯大樓", 4.1, 288], ["華廈", 5.9, 45], ["公寓", 10.1, 131], ["透天厝", 15.7, 7]], "warn": {"3": "板橋透天成交很少，誤差約 16%，結果只能粗略參考。"}, "others": {"竹北市": "../zhubei/"}}</script>
 <script src="../avm/app.js"></script></body></html>
