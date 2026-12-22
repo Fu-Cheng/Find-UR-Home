@@ -94,6 +94,9 @@ function makeEngine({cfg,deals,trees,addr}){
       L.push({door:d,unit:digits(h[0]).replace(/^\d+(?=之|號)/,'').replace(/^號/,''),d:day1,t:h[5],pg,npk:h[6],fl:h[1],tf:h[8],pre:!!(h[7]&1),bad:!!(h[7]&4),u:r?.u??(h[6]?null:h[5]/pg),now:r?Math.exp(r.ty+cfg.tiq):null,imp:r?.imp,s:Math.abs(Math.log(pg/q.pg))/.3+Math.max(0,Y-y)/2});}
     return {n,list:L.sort((a,b)=>a.s-b.s).slice(0,5).sort((a,b)=>a.d<b.d?1:-1)};
   }
+  let evs=null; // 新聞報導過的死亡事件：[路名,日期,種類,媒體,連結]，報導只寫到路名
+  const events=st=>evs&&evs.filter(e=>st.startsWith(e[0]));
+  const flagged=(c,skip)=>[...c.doors].flatMap(d=>(hist?.[d]||[]).filter(h=>h[7]&4).map(h=>({door:d,fl:h[1],d:day(h[4])}))).filter(h=>!skip||skip.door!==h.door||!skip.deals.some(x=>x.d===h.d));
   function outside(c,list,q){ // 附近其他社區：屋齡差 5 年內，同一個社區最多 2 筆
     const seen={},out=[];for(const o of list){const r=o.r,d=DK.get(r);if(r.B||!d||c.doors.has(d)||q.age==null)continue;const g=now12(r);if(g==null||Math.abs(g-q.age)>5)continue;
       const id=CM.get(d)?.[0]||d;if((seen[id]=(seen[id]||0)+1)>2)continue;out.push({...r,dk:o.dk,yrs:g,now:Math.exp(r.ty+cfg.tiq)});if(out.length===5)break;}
@@ -126,6 +129,6 @@ function makeEngine({cfg,deals,trees,addr}){
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,near5:c.list,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,presales,setPre:d=>{pres=d},history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,presales,setPre:d=>{pres=d},setEv:d=>{evs=d},events,flagged,history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};
