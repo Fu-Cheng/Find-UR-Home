@@ -330,7 +330,9 @@ function homePopup(h){const gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*
   `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b></div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
   (gap!=null?`<div class="gap ${gap>0?'hi':'lo'}">開價${gap>0?'比估價高 ':'比估價低 '}${Math.abs(gap)}%</div>`:'')+
   `<span class="mu">${h.t?esc(new Date(h.t).toLocaleDateString('zh-TW'))+' 估價':''}</span>`+
-  `${walkBtn(L.latLng(h.lat,h.lng))}<div class="hb">${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">原物件頁</a>`:''}<button type="button" class="hdel" data-id="${esc(h.id)}">✕ 移除</button></div></div>`}
+  `<div class="vt" data-id="${esc(h.id)}"><button type="button" class="up${h.vote===1?' on':''}" aria-label="喜歡">👍</button><button type="button" class="dn${h.vote===-1?' on':''}" aria-label="不喜歡">👎</button>`+
+  `<textarea class="nt" rows="2" placeholder="寫個註解…" maxlength="500">${esc(h.note||'')}</textarea></div>`+
+  `${walkBtn(L.latLng(h.lat,h.lng))}<div class="hb"><a href="../#home=${encodeURIComponent(h.id)}">回估價</a>${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">原物件頁</a>`:''}<button type="button" class="hdel" data-id="${esc(h.id)}">✕ 移除</button></div></div>`}
 function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i<0)return;const [h]=all.splice(i,1);writeHomes(all);
   map.closePopup();drawHomes();
   undo={h,i};clearTimeout(undoT);const t=$('#toast');t.querySelector('span').textContent='已移除「'+(h.name||h.addr||'物件')+'」';t.hidden=false;
@@ -340,12 +342,20 @@ $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.so
 function selectHome(h){h._m.openPopup()}
 function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng));homeL.clearLayers();
   for(const h of homes){const sel=false;
-    const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.est?'估 '+wan(h.est):'查過'}</span><button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
+    const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.vote===1?'👍 ':h.vote===-1?'👎 ':''}${h.est?'估 '+wan(h.est):'查過'}</span>${h.note?'<b class="nb" title="有註解">✎</b>':''}<button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
     const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
     m.off('click');m.on('click',e=>{const t=e.originalEvent&&e.originalEvent.target;if(t&&t.closest&&t.closest('.x')){removeHome(h.id);return}selectHome(h)});
     m.addTo(homeL)}
   $('#homeN').textContent=homes.length;$('#fitHomes').hidden=!homes.length;}
-map.on('popupopen',e=>{const d=e.popup.getElement().querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id)});
+function editHome(id,ch){const all=readHomes(),o=all.find(x=>x.id===id);if(!o)return;Object.assign(o,ch,{mt:new Date().toISOString()});writeHomes(all);  // keeps every other field (form included)
+  const h=homes.find(x=>x.id===id);if(h)Object.assign(h,ch);}
+map.on('popupopen',e=>{const el=e.popup.getElement(),d=el.querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id);
+  const v=el.querySelector('.vt');if(!v)return;const id=v.dataset.id,up=v.querySelector('.up'),dn=v.querySelector('.dn'),nt=v.querySelector('.nt');
+  const setV=x=>{const cur=(homes.find(h=>h.id===id)||{}).vote||0,nv=cur===x?0:x;editHome(id,{vote:nv});up.classList.toggle('on',nv===1);dn.classList.toggle('on',nv===-1);S.dirty=true};
+  up.onclick=()=>setV(1);dn.onclick=()=>setV(-1);
+  let tm=0;nt.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{editHome(id,{note:nt.value.trim()});S.dirty=true},400)};
+  L.DomEvent.disableClickPropagation(v);L.DomEvent.disableScrollPropagation(v)});
+map.on('popupclose',()=>{if(S.dirty){S.dirty=false;setTimeout(drawHomes,0)}});
 addEventListener('storage',e=>{if(e.key===HK)drawHomes()});addEventListener('fuh-homes',drawHomes);addEventListener('focus',drawHomes);
 const BQB=L.latLngBounds(AREA.bounds);
 function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});return}

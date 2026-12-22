@@ -156,3 +156,9 @@ body.touch #stick{display:block}
 .cm span{margin-top:2px;background:var(--c);color:#fff;font-weight:800;font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px #0004}
 .cp .cs{color:#fff;font-size:11px;border-radius:6px;padding:0 6px;font-weight:700}
 @media (max-width:760px){#top{flex-wrap:wrap;max-width:calc(100vw - 24px)}#caseBtn,#fitHomes{padding:7px 10px;font-size:13px}}
+
+.hp .vt{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:start;margin:6px 0 2px}
+.hp .vt button{border:1px solid #e6e8ee;background:#fff;border-radius:8px;width:40px;height:36px;font-size:18px;padding:0;filter:grayscale(1);opacity:.6}
+.hp .vt button.on{filter:none;opacity:1;border-color:#1d2330;background:#fff8e1}
+.hp .vt .nt{grid-column:1/-1;width:100%;font:14px/1.4 inherit;border:1px solid #e6e8ee;border-radius:8px;padding:6px 8px;resize:vertical;min-height:38px}
+.hm .nb{position:absolute;top:-10px;left:-12px;width:20px;height:20px;border-radius:50%;background:#ffd23f;color:#1d2330;font-size:11px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px #0005}
