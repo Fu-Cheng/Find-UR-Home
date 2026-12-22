@@ -22,7 +22,7 @@ const stage = o => o.done ? `${ym(o.done)}完工` : o.open ? `${ym(o.open)}開�
 function card(o) {
   const name = o.name || o.at, where = `${o.name ? o.name + ' ' : ''}${AREA[area]}${o.name ? '' : ' ' + o.at}`;
   const by = o.by && (/建築經理/.test(o.by) ? `${o.by}（信託登記，不是實際建商）` : o.by);
-  return `<li><h2>${esc(name)}</h2>
+  return `<li id="c-${o.id}"><h2>${esc(name)}</h2>
 <p class="at">${esc([o.name && o.at, by].filter(Boolean).join('｜'))}</p>${o.name ? '' : '<p class="at">資料裡沒有案名</p>'}
 ${price(o)}
 <div class="sold">${o.hh ? `預售已登錄 <b>${o.sold}</b>／${o.hh} 戶${o.after ? `，完工後近一年再成交 ${o.after} 戶` : ''}<i aria-hidden="true"><i style="width:${Math.min(100, o.sold / o.hh * 100)}%"></i></i>` : o.after ? `完工後近一年成交 ${o.after} 戶` : `已登錄 ${o.sold} 戶，總戶數不明`}</div>
@@ -46,12 +46,12 @@ function draw() {
   $('#src').innerHTML = `<p>價格是登錄的成交價，不是建商現在的開價；單價不含車位。沒登錄的戶數可能是地主戶或保留戶，不一定買得到。</p>${tab === 'done' ? '<p>完工後的成交可能有少數是屋主轉賣。</p>' : ''}<p>內政部資料：建案備查到 ${D.filed}，簽約到 ${D.deals}。</p>`;
 }
 async function open() {
-  const a = location.hash.slice(1); area = AREA[a] ? a : 'banqiao'; document.title = `${AREA[area]}新建案｜Find UR Home`;
+  const [a, id] = location.hash.slice(1).split('/'); area = AREA[a] ? a : 'banqiao'; document.title = `${AREA[area]}新建案｜Find UR Home`;
   const want = area; D = cache[area] || null; draw();
   if (!D) { $('#list').innerHTML = ''; $('#n').textContent = '載入中…' }
   try {
     const d = cache[want] ||= await fetch(`data/${want}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json() });
-    if (want === area) { D = d; draw() }
+    if (want === area) { D = d; const o = id && d.list.find(o => o.id === id); if (o) tab = o.s; draw(); if (o) $('#c-' + o.id).scrollIntoView({block: 'center'}) }
   } catch { if (want === area) $('#n').textContent = '資料沒載到，請重新整理。' }
 }
 $('#area').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.k };

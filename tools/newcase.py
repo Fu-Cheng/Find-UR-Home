@@ -5,7 +5,7 @@
   預售備查建案（每月 1 日更新）＋預售屋成交 B ＋買賣成交 A（每月 1、11、21 日更新）。
 只用標準函式庫。下載過的檔案會留在暫存資料夾重複使用，要重抓就刪掉。
 """
-import collections as C, concurrent.futures as F, csv, datetime as D, io, json, os, re, statistics as S, sys, time, urllib.request, zipfile
+import collections as C, concurrent.futures as F, csv, datetime as D, hashlib, io, json, math, os, re, statistics as S, sys, time, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = sys.argv[1] if len(sys.argv) > 1 else '/tmp/newcase'
@@ -110,7 +110,55 @@ def summary(L):
     o['last'] = [[x['d'], x['fl'], x['room'], round(x['ba'], 1), round(x['t']), round(x['u'], 1) if x['u'] else None, x['car']] for x in H[:6]]
     return o
 
-def clean(s, city, town): return re.sub(rf'^({city})?({town})?', '', s.replace('臺', '台').translate(FW)).strip()
+def clean(s, city, town): return re.sub(rf"^({city.replace('臺', '台')})?({town})?", '', s.replace('臺', '台').translate(FW)).strip()
+
+def han(n): t, o = divmod(int(n), 10); d = '零一二三四五六七八九'; return ('' if t < 2 else d[t]) + ('十' if t else '') + (d[o] if o or not t else '')
+
+class Geo:
+    """用 <區>/data/addr.json 的門牌把「某路 12 號旁」「甲路與乙街口」換成座標"""
+    def __init__(self, fn):
+        self.st = {}
+        for r in (json.load(open(fn)) if os.path.exists(fn) else []):
+            self.st[r[0].replace('臺', '台')] = [(r[i], 120.9 + r[i + 1] / 1e5, 24.7 + r[i + 2] / 1e5) for i in range(1, len(r) - 2, 3)]
+        self.names = sorted((k for k, v in self.st.items() if v), key=len, reverse=True)
+    @staticmethod
+    def dist(a, b): return math.hypot((a[0] - b[0]) * 100900, (a[1] - b[1]) * 110800)
+    def parts(self, s):
+        """字串裡的（路名, 後面的號或巷, 是不是門牌）"""
+        s = re.sub(r'(\d{1,2})(?=段|[路街])', lambda m: han(m[1]), re.sub(r'\s', '', s.translate(FW))); out = []
+        while s:
+            k = next((k for k in self.names if k in s), None)
+            if not k: break
+            i = s.index(k); m = re.match(r'(\d+)(?:[之-]\d+)?(號|巷|弄|、)', s[i + len(k):])
+            out.append((k, int(m[1]) if m else None, bool(m) and m[2] in '號、')); s = s[:i] + '|' + s[i + len(k):]
+        return out
+    def at(self, k, n, tol):
+        v = min(self.st[k], key=lambda p: (abs(p[0] - n), (p[0] - n) % 2)); return v[1:] if abs(v[0] - n) <= tol else None
+    def cross(self, a, b, far=80):
+        d, p, q = min((self.dist(p[1:], q[1:]), p, q) for p in self.st[a] for q in self.st[b]); return ((p[1] + q[1]) / 2, (p[2] + q[2]) / 2) if d <= far else None
+    def find(self, door, filed, dealt):
+        """→ (經度, 緯度, 是否大概位置)；只知道很長的一條路時回傳 None，標了反而誤導"""
+        F, B = self.parts(filed), self.parts(dealt)
+        near = lambda p: not F or min(self.dist(p, q[1:]) for q in self.st[F[0][0]]) < 300      # 和備查的路名差太遠就不採用
+        base = lambda k: re.sub(r'\d+巷.*', '', k)
+        for P in (self.parts(door), F, B):
+            for k, n, no in P:
+                if n and no and (p := self.at(k, n, 20)) and near(p): return *p, 0
+            R = [k for k, *_ in P]
+            for i, a in enumerate(R):
+                for b in R[i + 1:]:
+                    if base(a) != base(b) and (p := self.cross(a, b)) and near(p): return *p, 0
+        for P in (F, B):
+            for k, n, no in P:
+                if n and not no and (p := self.at(k, n, 12)) and near(p): return *p, 1            # 「某路 287 巷」：巷口大約在 287 號
+        for a, *_ in F:
+            for b, *_ in B:
+                if base(a) != base(b) and (p := self.cross(a, b)): return *p, 1
+        for P in (F, B):
+            for k, *_ in P:
+                V = self.st[k]; x, y = (S.median(v[i] for v in V) for i in (1, 2)); p = min(V, key=lambda v: self.dist(v[1:], (x, y)))[1:]
+                if S.quantiles([self.dist(v[1:], p) for v in V] * 2, n=10)[-1] <= 450 and near(p): return *p, 1
+        return None
 
 def title(s): s = s.strip(); return SHOW.get(s, s.replace('?', '□'))
 
@@ -182,11 +230,21 @@ def build(area, case, deals):
                 hit = [o for o in out if o['done'] and after['done'] <= o['done'] <= lim and way(o['at']) & way(g[0][2])]
             if len(hit) == 1: o = hit[0]
         if o:
+            o.setdefault('door', C.Counter(y[2] for y in g).most_common(1)[0][0] + '號')
             if len(near) >= 3 and not o.get('after'): o.update(q)
             o.update(after=o.get('after', 0) + len(near), done=o['done'] or after['done'], l=max(o['l'] or '', max(y[0] for y in g)))
         elif len(near) >= 3:
             at = C.Counter(y[2] for y in g).most_common(1)[0][0]
             out.append(dict(name=nm[0][0] if nm else '', at=at + '號', by='', hh=0, sold=0, gone=0, who=[], open=after['done'], filed=None, permit=None, f=None, n6=0, house=0, l=max(y[0] for y in g), tf=max((y[3]['tf'] or 0) for y in g), **after, **q))
+    geo = Geo(data + 'addr.json'); doors = {n: g for n, g in load('name.json', {}).items()}; bykey = {key(n): g for n, g in doors.items()}
+    seen = C.Counter()
+    for o in out:
+        k = key(o['name']) if o['name'] else o['at']; seen[k] += 1
+        o['id'] = hashlib.sha1(f"{area}|{k}|{seen[k] if seen[k] > 1 else ''}".encode()).hexdigest()[:8]
+        dealt = C.Counter(clean(r[2], city, town) for r in G.get(key(o['name']), []) if o['name']).most_common(1)
+        door = o.pop('door', '') or (bykey.get(key(o['name'])) or [''])[0] + '號'
+        p = geo.find(door, o['at'], dealt[0][0] if dealt else '')
+        if p: o.update(x=round(p[0], 5), y=round(p[1], 5), rough=p[2])
     for o in out:
         left = o['hh'] - o['sold']; full = o['hh'] and left <= max(1, .03 * o['hh'])
         if o['done']: s = 'done' if o.get('after', 0) >= 3 or (o['done'] >= ago(12) and not full) else ''

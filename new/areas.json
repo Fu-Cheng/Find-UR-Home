@@ -3,7 +3,8 @@
   "name": "板橋",
   "file": "F",
   "city": "新北市",
-  "town": "板橋區"
+  "town": "板橋區",
+  "map": true
  },
  "zhubei": {
   "name": "竹北",
@@ -15,6 +16,7 @@
   "name": "萬華",
   "file": "A",
   "city": "臺北市",
-  "town": "萬華區"
+  "town": "萬華區",
+  "map": true
  }
 }
