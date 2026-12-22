@@ -64,7 +64,7 @@ function calc(){
   const ask=num('ask'),sum={ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last};
   $('say').textContent=verdict(sum);
   $('res').innerHTML=priceBar(sum);$('more').innerHTML=`${pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street})+`<p class="warn">${A.pre}</p>`:unitNote(H,one,last,prior,ask,!!picked||sure)}${far&&!pre?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
-  <dl><div><dt>單價（${flat?'不含車位':'含土地'}）</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
+  <dl>${ask?`<div><dt>開價的單價（${flat?'不含車位':'含土地'}）</dt><dd>${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)} 萬／坪${flat&&npk&&num('pa')==null?`<small>車位坪數先當 ${pa} 坪</small>`:''}</dd></div>`:''}<div><dt>估價的單價${ask?'':`（${flat?'不含車位':'含土地'}）`}</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>估價的單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
   ${way(E.route(L))}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>${A.map?`<a class="onmap" href="${A.map}">在地圖上看</a>`:''}`;
   cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`<span class="cm">社區：${cname?`<b>${esc(cname)}</b>${typed==null&&!shotName?'<i>推測</i>':''}`:''}<button type="button" data-c="e">${cname?'改':'填名稱'}</button>${cname?'<button type="button" data-c="x">清空</button>':''}</span>${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪`;
   seenNow={L,far,kc,pre,fl:flat?fl:null,tf,age:pre?null:age,area,ask,mid:r.mid,lo:r.lo,hi:r.hi,um:r.um,name:cname,guess:!!cname&&typed==null&&!shotName,sure:!far&&(!road||!!chosen)};if(track)later();else adopt();
@@ -164,7 +164,18 @@ function judge(o,v){
   if(E&&o.city===A.town&&v.address&&R.address.s==='read'&&v.presale){const l=E.locate(v.address);if(!l||l.missing)g('address','ask','找不到這條路，請確認路名')}
   if(R.price.s!=='miss'&&o.pkSeparate&&pk&&!v._price)g('price','ask','截圖寫不含車位，已加上車位價，請確認');
   return R}
+// 社區名前面的樓房圖示常被讀成一個字（圍、自、匪…）。圖示和名稱之間的空隙比字距大，剩下的寬度也少一個字，看截圖就分得出來
+function dropIcon(o){
+  const t=o.community,b=o.src.community?.at(-1),c=t&&t.length>2&&b&&crop([b]);if(!c)return;
+  const {width:w,height:h}=c,d=c.getContext('2d').getImageData(0,0,w,h).data,lum=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11,col=[];
+  let lo=255,hi=0,dark=0,top=h,bot=0;for(let i=0;i<d.length;i+=4){const v=lum(i);lo=Math.min(lo,v);hi=Math.max(hi,v)}const mid=(lo+hi)/2;for(let i=0;i<d.length;i+=4)if(lum(i)<mid)dark++;const inv=dark>w*h/2;
+  for(let x=0;x<w;x++){let n=false;for(let y=0;y<h;y++)if(lum((y*w+x)*4)<mid!==inv){n=true;top=Math.min(top,y);bot=Math.max(bot,y)}col.push(n)}
+  const em=bot-top+1,x0=col.indexOf(true),end=col.lastIndexOf(true);let last=x0,at=0;
+  for(let x=x0;x<x0+em*1.8&&x<w;x++)if(col[x]){if(x-last-1>=em*.22&&last-x0>=em*.6){at=x;break}last=x}
+  if(!at)return;const wide=s=>[...s].reduce((n,c)=>n+(/[\u4e00-\u9fff]/.test(c)?1:.62),0)+(/[>›〉] *$/.test(b.text)?.9:0),rest=(end-at)/em;
+  if(Math.abs(rest-wide(t.slice(1)))<Math.abs(rest-wide(t)))o.community=t.slice(1).trim()}
 async function review(o){ // 讀完直接填表、估價
+  dropIcon(o);
   if(!o.city&&o.address){const p=place(o.src.address?.[0]?.text||o.address);if(p.bad)return note(only(p.bad),1);const l=E?.locate(o.address);o.city=p.town||(l?.missing?await elsewhere(l.street):null)}
   const got=[o.price,o.total,o.age??(o.presale||null),o.floors,o.address].filter(v=>v!=null).length;
   if(got<2)return note('這張讀不出物件資料。請截到有總價、坪數、屋齡和樓層的畫面，再選一次。',1);
@@ -191,7 +202,12 @@ function mark(flags,ok){ // 有疑問的欄位在表格裡標出來，附上截�
     for(const [v,kind] of g.opts||[]){const b=document.createElement('button');b.type='button';b.textContent=`改成 ${nf(v)} 萬${kind?`（可能是${kind}）`:''}`;b.onclick=()=>{$(id).value=v;unflag(id);changed()};h.append(b)}
     w.append(h)}
   summary()}
+function byName(q){ // 截圖的地址被截掉時，用社區名稱找門牌；名稱資料可能還在載入，到了再補
+  const D=E?.doorsNamed(q.community)||[],st=D[0]?.replace(/\d+(之\d+)?$/,''),past=st&&q.total?E.onRoad(st,{kc:+q.type,fl:+q.floor||null,tf:+q.floors||null,area:+q.total,age:q.age===''?null:+q.age}).find(h=>D.includes(h.door)):null,n=past?past.door+'號':D.map(d=>E.buildings(d.replace(/\d+(之\d+)?$/,''),999).find(b=>b.k===d+'號'&&b.tf===+q.floors)).find(Boolean)?.k||(D[0]?D[0]+'號':'');
+  const f=(q.flags||[]).find(f=>f.k==='address');if(n){q.address=n;if(f)f.m=`截圖沒有完整地址，用社區名稱找到 ${n}，請確認`}else if(!E?.ready.names&&!q.wait)late=q}
+let late=null;const named=()=>{const q=late;late=null;if(q&&!$('addr').value.trim()&&shotName===q.community){q.wait=1;byName(q);if(q.address)fill(q)}};
 function fill(q){typed=null;shotName=q.community||'';
+  if(!q.address&&q.community)byName(q);
   const kc=+q.type,npk=+q.pkCount||0;chosen='';unit='';
   const w={addr:q.address,kc,pt:npk?q.pkType:0,age:q.age,area:q.total,rm:q.rooms,fl:kc===3?'':q.floor,tf:q.floors,lnd:kc===3?q.land??'':'',npk,pa:npk?q.pkArea:'',pp:npk?q.pkPrice:'',ask:q.price,mez:q.mez,roof:q.roof,pre:q.presale};
   IDS.forEach(i=>{if(CK.includes(i))$(i).checked=!!w[i];else $(i).value=w[i]??''});again();mark(q.flags,q.ok);changed();render();note('已填進表格並估價。');$('out').scrollIntoView({block:'start'})}
@@ -339,5 +355,5 @@ function start(){ // 網址指定的那一間 → 上次停在的那間 → 這�
 start();render();addEventListener('hashchange',()=>{const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){render();show(id);out.scrollIntoView()}});
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';again();changed();render()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
-  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',E.setNames)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
+  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }

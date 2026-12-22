@@ -98,6 +98,11 @@ function makeEngine({cfg,deals,trees,addr}){
     return {n,list:L.sort((a,b)=>a.s-b.s).slice(0,5).sort((a,b)=>a.d<b.d?1:-1)};
   }
   let names=null; // 門牌 → 社區名稱
+  // 社區名稱 → 門牌：完全相同，或其中一個是另一個的開頭（例如多了「-某某區」）
+  const plainName=t=>t.toLowerCase().replace(/[^\u4e00-\u9fffa-z0-9]/g,'');
+  function doorsNamed(name){if(!names)return [];const n=plainName(name),G=new Map();if(n.length<2)return [];
+    for(const [d,v] of names){const k=plainName(v),s=k===n?99:Math.min(k.length,n.length)>=4&&(k.startsWith(n)||n.startsWith(k))?Math.min(k.length,n.length):0;if(s){const g=G.get(k)||{s,doors:[]};g.doors.push(d);G.set(k,g)}}
+    const B=[...G.values()].sort((a,b)=>b.s-a.s);return B.length&&!(B[1]&&B[1].s===B[0].s)?B[0].doors:[]}
   const nameOf=(door,doors)=>{if(!names)return '';if(names.has(door))return names.get(door);const S=new Set([...(doors||[])].map(d=>names.get(d)).filter(Boolean));return S.size===1?[...S][0]:''};
   let evs=null; // 新聞報導過的死亡事件：[路名,日期,種類,媒體,連結]，報導只寫到路名
   const events=st=>evs&&evs.filter(e=>st.startsWith(e[0]));
@@ -134,6 +139,6 @@ function makeEngine({cfg,deals,trees,addr}){
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,near5:c.list,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,presales,setPre:d=>{pres=d},setEv:d=>{evs=d},setNames:o=>{names=new Map();for(const n in o)for(const d of o[n])names.set(d,n)},nameOf,events,flagged,history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {doorsNamed,setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,presales,setPre:d=>{pres=d},setEv:d=>{evs=d},setNames:o=>{names=new Map();for(const n in o)for(const d of o[n])names.set(d,n)},nameOf,events,flagged,history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex,names:!!names}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};
