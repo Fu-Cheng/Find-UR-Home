@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const IDS=['addr','kc','pt','age','area','rm','fl','tf','lnd','npk','pa','pp','ask','mez','roof'];const A=window.AREA;let E=null,chosen='',unit='';
 const top=Math.max(...A.acc.map(a=>a[1]));$('acc').innerHTML=A.acc.map(([n,v,c])=>`<span>${n}</span><i class="${v===top?'r':''}" style="width:${v/top*100}%"></i><span>${v}%（${c} 筆）</span>`).join('');
 const KIND=['大樓','華廈','公寓','透天'];
-function fail(m){$('say').textContent=m;$('res').innerHTML='';$('ctx').innerHTML='';$('comps').innerHTML='';$('dock').hidden=true}
+function fail(m){$('say').textContent=m;$('res').innerHTML='';$('ctx').innerHTML='';$('same').innerHTML='';$('comps').innerHTML='';$('dock').hidden=true}
 function calc(){
   const kc=+$('kc').value,npk=num('npk')||0;$('roofw').hidden=!(A.roof&&kc>=2);
   document.querySelectorAll('.land').forEach(e=>e.hidden=kc!==3);document.querySelectorAll('.fl').forEach(e=>e.hidden=kc===3);document.querySelectorAll('.pk').forEach(e=>e.hidden=!npk||kc===3);
@@ -42,9 +42,19 @@ function calc(){
   <dl><div><dt>估計單價（${flat?'不含車位':'含土地'}）</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div>
   ${way(E.route(L))}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>`;
   $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#res [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far},door,one);
-  $('comps').innerHTML=r.comps.map(c=>`<li><b>${esc(c.a)}</b><span class="p">${nf(c.t)} 萬</span><span class="mut">${esc(c.d)}${c.pre?'（預售時簽約）':''}，${c.pg.toFixed(1)} 坪${c.npk?`＋${c.npk} 車位`:''}${c.rm?`，${c.rm} 房`:''}，${c.kc===3?`${c.tf??'?'} 層透天，地 ${c.lnd} 坪`:`${c.fl??'?'}/${c.tf??'?'} 樓`}，${c.dk<.02?'同棟或緊鄰':"直線 "+nf(c.dk*1000/10)*10+' 公尺'}</span><span class="mut" style="text-align:right">${c.u.toFixed(1)} 萬／坪${c.imp?'（車位為推估）':''}<br>換算現在 ${c.now.toFixed(1)}</span></li>`).join('')||'<li>600 公尺內沒有相似成交。</li>';
+  deals(L,{kc,fl,tf,age,pg,far},r.near5);
 }
 const ym=d=>`${d.slice(0,4)}/${+d.slice(5,7)}`,tag=d=>(d.pre?'，預售時簽約':'')+(d.sp?'，特殊關係或非一般交易':'')+(d.bad?'，備註寫有非自然身故':'');
+const size=c=>`${c.pg.toFixed(1)} 坪${c.npk?`＋${c.npk} 車位`:''}`;
+const deal=(name,c,where)=>`<li><b>${esc(name)}</b><span class="p">${nf(c.t)} 萬</span><span class="mut">${esc(c.d)}${c.pre?'（預售時簽約）':''}${c.bad?'（備註寫有非自然身故）':''}，${where}${c.imp?'，車位價為推估':''}</span><span class="mut" style="text-align:right">${c.u?`${c.u.toFixed(1)} 萬／坪`:'含車位，未拆單價'}${c.now?`<br>換算現在 ${c.now.toFixed(1)}`:''}</span></li>`;
+function deals(L,q,near){
+  if(!E.ready.comm){$('same').innerHTML=$('comps').innerHTML='<li>載入中…</li>';return}
+  const c=q.far?{doors:new Set(),sure:false}:E.community(L,q),o=E.outside(c,near,q);let h;
+  if(q.far)h='<li>還不知道是哪一棟，所以分不出同社區。請先選門牌。</li>';
+  else{const s=E.inside(c,q),many=c.doors.size>1;
+    h=(c.sure?'':`<li class="mut">這個門牌沒有成交過，依位置、樓高和屋齡判斷是同一個社區。</li>`)+(s.list.map(x=>deal(`${x.door}號 ${x.unit}`,x,`${size(x)}${q.kc===3?'':`，${x.fl||'?'}/${x.tf||'?'} 樓`}`)).join('')||'<li>這個社區在 2012 年 8 月以後沒有找到一般成交。</li>')+(s.n>s.list.length?`<li class="mut">這個社區${many?`（${c.doors.size} 個門牌）`:''}從 2012 年 8 月起共 ${s.n} 筆，這裡列坪數和時間最接近的 ${s.list.length} 筆。</li>`:'')}
+  $('same').innerHTML=h;
+  $('comps').innerHTML=o.map(x=>deal(x.a,x,`${size(x)}，${x.kc===3?`${x.tf??'?'} 層透天，地 ${x.lnd} 坪`:`${x.fl??'?'}/${x.tf??'?'} 樓`}，屋齡 ${Math.max(0,x.yrs).toFixed(0)} 年，直線 ${Math.max(10,nf(x.dk*100)*10)} 公尺`)).join('')||'<li>600 公尺內沒有屋齡相近的成交。</li>'}
 const way=a=>a?a.map(g=>`<div><dt>${esc(g.label)}</dt><dd>${g.km<1?Math.max(10,Math.round(g.km*100)*10)+' 公尺':g.km.toFixed(1)+' 公里'}<small>${g.name?esc(g.name)+'，':''}${g.mode==='d'?'開車路程':`走路約 ${Math.max(1,Math.round(g.km*1000/80))} 分`}</small></dd></div>`).join(''):'<div><dt>到車站和學校的路程</dt><dd><small>載入中…</small></dd></div>';
 function unitNote(H,one,last,prior,ask,sure){
   if(!E.ready.hist)return '<p class="mut">正在找這一戶過去的成交…</p>';
@@ -124,5 +134,5 @@ const start=d=>{let s=d&&d.addr!=null?d:null;if(!s)try{s=JSON.parse(localStorage
 start();
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town)fill(h);else calc();
-  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
+  const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm)}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }

@@ -2,7 +2,7 @@
 const HAN='零一二三四五六七八九';
 const han=n=>{n=+n;const t=Math.floor(n/10),o=n%10;return (t<2?'':HAN[t])+(t?'十':'')+(o||!t?HAN[o]:'')};
 function normAddr(a){
-  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^(新竹縣|新北市)?(竹北市|板橋區)?/,'');
+  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^((新竹縣|新北市)?(竹北市|板橋區))*/,'');
   a=a.replace(/(\d+)[-－](\d+)號/g,'$1之$2號').replace(/^[^路街道段巷弄]{1,3}里(\d+鄰)?/,'').replace(/\d+鄰/,'');
   return a.replace(/(\d+)段/g,(m,n)=>han(n)+'段').replace(/(\d+)(?=[路街])/g,(m,n)=>han(n));
 }
@@ -76,6 +76,29 @@ function makeEngine({cfg,deals,trees,addr}){
     if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&normAddr(r.a).startsWith(door.replace(/號$/,'')));
     return r&&q.kc!==3&&(cfg.mon-r.mon<=12||q.kc===2)?r.ty+cfg.tiq:null;
   }
+  // 社區：建築完成日相同、門牌相連的一群。comm.json 是每個社區的門牌清單，沒列到的門牌自成一棟
+  let CM=null,DK=null;
+  const doorKey=a=>{const m=normAddr(a).match(ST);return m&&m[2]?m[1]+m[2]:null};
+  const now12=r=>r.age==null?null:r.age+(cfg.mon-r.mon)/12;
+  function community(l,q){ // 門牌本身有成交就用它；沒有的話，找 45 公尺內、樓高和屋齡都相符的成交
+    if(!CM)return null;DK??=new Map(D.filter(r=>!r.B).map(r=>[r,doorKey(r.a)]));
+    let k=l.street+l.no,sure=true;
+    if(!hist?.[k]&&!CM.has(k)){sure=false;let b=null;for(const [r,d] of DK){if(!d||r.tf!==q.tf||q.age==null)continue;const e=dist(l.x,l.y,r.x,r.y),g=now12(r);if(e<=.045&&g!=null&&Math.abs(g-q.age)<=1&&!(b?.e<=e))b={e,d}}if(b)k=b.d}
+    return {doors:new Set(CM.get(k)||[k]),sure};
+  }
+  function inside(c,q){ // 同社區的成交：坪數相近、時間近的在前。近 30 個月的另有扣掉車位後的單價
+    const near=new Map();for(const [r,d] of DK)if(c.doors.has(d))near.set(d+'|'+r.d+'|'+Math.round(r.t)+'|'+(r.fl??0),r);
+    const L=[],Y=cfg.year;let n=0;
+    for(const d of c.doors)for(const h of hist?.[d]||[]){if(h[7]&2)continue;n++;const day1=day(h[4]),y=+day1.slice(0,4)+(+day1.slice(5,7)-1)/12,r=near.get(d+'|'+day1+'|'+h[5]+'|'+h[1]),pg=r?.pg??h[2]-h[3];
+      if(q.kc!==3&&h[1]===1&&q.fl!==1||pg<=0)continue;
+      L.push({door:d,unit:digits(h[0]).replace(/^\d+(?=之|號)/,'').replace(/^號/,''),d:day1,t:h[5],pg,npk:h[6],fl:h[1],tf:h[8],pre:!!(h[7]&1),bad:!!(h[7]&4),u:r?.u??(h[6]?null:h[5]/pg),now:r?Math.exp(r.ty+cfg.tiq):null,imp:r?.imp,s:Math.abs(Math.log(pg/q.pg))/.3+Math.max(0,Y-y)/2});}
+    return {n,list:L.sort((a,b)=>a.s-b.s).slice(0,5).sort((a,b)=>a.d<b.d?1:-1)};
+  }
+  function outside(c,list,q){ // 附近其他社區：屋齡差 5 年內，同一個社區最多 2 筆
+    const seen={},out=[];for(const o of list){const r=o.r,d=DK.get(r);if(r.B||!d||c.doors.has(d)||q.age==null)continue;const g=now12(r);if(g==null||Math.abs(g-q.age)>5)continue;
+      const id=CM.get(d)?.[0]||d;if((seen[id]=(seen[id]||0)+1)>2)continue;out.push({...r,dk:o.dk,yrs:g,now:Math.exp(r.ty+cfg.tiq)});if(out.length===5)break;}
+    return out;
+  }
   let rt=null;
   function route(l){ // 沿路網的距離。w 走路、d 開車；每個門牌存 10 公尺為單位的距離，有多個目的地時再加上是哪一個
     const s=rt?.s[l.street];if(!s||l.i==null)return null;const n=rt.to.reduce((v,t)=>v+(t[2]?2:1),0);let j=l.i*n;
@@ -97,9 +120,9 @@ function makeEngine({cfg,deals,trees,addr}){
     const v=cfg.fn.map(k=>f[k]);let m=run(.5,v),lo=run(.1,v),hi=run(.9,v);const Q=cfg.q[q.kc===0?0:q.kc===3?2:1];
     if(q.prior!=null){const s=.5*(q.prior-m);m+=s;lo+=s;hi+=s;}
     const l=m-Math.max(m-lo,.04)-Q,h=m+Math.max(hi-m,.04)+Q,T=u=>Math.exp(u)*q.pg+q.ppe;
-    return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,
+    return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,near5:c.list,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,history,onRoad,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},setRoute:r=>{rt=r},route,setComm:c=>{CM=new Map();for(const s of c)for(const d of s)CM.set(d,s)},community,inside,outside,history,onRoad,recent,nuisance,zone,builder,get ready(){return {comm:!!CM&&!!hist,hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};
