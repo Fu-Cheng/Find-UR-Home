@@ -53,15 +53,22 @@
 - `data/pre.json`：預售建案的實價登錄成交（不含解約），位置標 `rough` 的是用整條路的中點。
 - `data/ev.json`：新聞報導過的死亡事件，人工整理，只收報導有寫路名的，欄位是路名、日期、種類、媒體、連結。報導對不到社區，頁面一律標「不確定是不是這個社區」。不放當事人資料。
 - `data/name.json`：社區名稱 → 門牌。來源是預售登錄的案名（用簽約日期、總價、樓層對到門牌）和 Overture／OpenStreetMap 的大樓名稱，對不到就留空。
-- 估過的房子存在使用者瀏覽器的 localStorage（`fuh.homes.v1`，由 `avm/app.js` 的 `keep` 寫入，`banqiao/map/` 讀取），不上傳、不進 repo。估價頁把同一區的排成一排左右滑，每筆另有 `vote`（1、-1、0）、`note`、`mt`（評價或註解的修改時間）、`form`（表格內容，用來重算）。`<區>/#home=<id>` 會翻到那一間。匯出的備份是同樣格式的 JSON，三區都包含。
+- 估過的房子存在使用者瀏覽器的 localStorage（`fuh.homes.v1`，由 `avm/app.js` 的 `keep` 寫入，`banqiao/map/` 讀取），不上傳、不進 repo。估價頁把同一區的排成一排左右滑，每筆另有 `vote`（1、-1、0）、`note`、`mt`（評價或註解的修改時間）、`form`（表格內容，用來重算）。`<區>/#home=<id>` 會翻到那一間。匯出的備份是同樣格式的 JSON，各區都包含。
 
 ## 萬華（wanhua/）
 - 估價頁和板橋、竹北共用 `avm/`，設施地圖共用 `banqiao/map/` 的程式，只在頁面裡用 `window.MAPAREA` 換設定，資料在 `wanhua/map/data/`
 - 模型用萬華、中正、大同三區的成交訓練，準度只算萬華：2026 年 5 月以後 162 筆，誤差中位數 5.4%
 - 學區是臺北市 115 學年度公告。使用執照來自臺北市資料大平臺（民國 90 年以後，沒有起造人），建商只有能用建照號碼對到內政部預售備查的才有
 
+## 大安、士林、中正、中山（daan/、shilin/、zhongzheng/、zhongshan/）
+- 做法和萬華相同：估價頁共用 `avm/`，設施地圖共用 `banqiao/map/` 的程式，資料在各區的 `data/` 和 `map/data/`
+- 模型用本區加上鄰近行政區的成交訓練，準度只算本區。2026 年 5 月以後的誤差中位數：大安 5.8%（519 筆）、中正 6.1%（278 筆）、中山 6.8%（649 筆）、士林 7.9%（292 筆）。公寓約 8% 到 12%，透天筆數太少，只能粗估
+- `data/deals.json` 裡鄰區的門牌前面帶區名，本區的不帶；`avm/engine.js` 的 `dealAddr` 靠這個分開兩區同名的路
+- 學區是臺北市 115 學年度公告；使用執照沒有起造人，多數查不到建商
+- 新增台北市的區：每一頁 `AREA.others`、`avm/engine.js` 的 `normAddr`、`avm/listing.js` 和 `avm/app.js` 的區名都要加
+
 ## 新建案（new/）
-- 網址：https://fu-cheng.github.io/Find-UR-Home/new/#banqiao 和 #zhubei。列出建商或代銷正在賣的預售屋和新成屋
+- 網址：https://fu-cheng.github.io/Find-UR-Home/new/#banqiao，`#` 後面換成區的代號。列出建商或代銷正在賣的預售屋和新成屋
 - 自動更新：`.github/workflows/newcase.yml` 每月 2、12、22 日執行，資料有變才推送。下載失敗、日期倒退或筆數突然變少時不寫入，頁面維持舊資料，GitHub 會寄失敗通知
 - 新增地區：在 `new/areas.json` 加一筆（`file` 是實價登錄的縣市代碼），並在 `home/areas.js` 加連結
 - 手動更新：`python3 -I tools/newcase.py` 重新下載並產生 `new/data/<區>.json`（只用標準函式庫）。建案備查每月 1 日更新，成交每月 1、11、21 日更新

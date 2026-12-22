@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Find UR Home · 大安</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../banqiao/map/vendor/leaflet.css">
+<link rel="stylesheet" href="../../banqiao/map/style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <a class="brand" href="../../" aria-label="回到選地區首頁"><b>‹ Find UR Home</b><span>大安</span></a>
+  <button id="fitHomes" type="button" hidden>🏠 查過的物件 <span id="homeN">0</span></button>
+</header>
+
+<div id="chips" role="group" aria-label="顯示哪些設施"></div>
+
+<section id="sheet" aria-label="附近">
+  <button id="grab" type="button" aria-label="展開或收合"><i></i></button>
+  <div class="loc"><b id="locV">大安區</b><span id="locR">列出你身邊的設施；點地圖、設施或查過的物件，按「走到這裡」就會沿著馬路走過去</span></div>
+  <div class="rad" role="group" aria-label="範圍">
+    <button data-r="300" type="button">300 m</button><button data-r="500" type="button">500 m</button><button data-r="1000" type="button">1 km</button>
+  </div>
+  <div class="sum"><div class="good"><b id="nGood">0</b><span>加分設施</span></div><div class="bad"><b id="nBad">0</b><span>需留意設施</span></div></div>
+  <div class="lists">
+    <div><h3 class="g">加分 <small>走路距離</small></h3><ul id="lGood"></ul></div>
+    <div><h3 class="b">留意 <small>直線距離</small></h3><ul id="lBad"></ul></div>
+  </div>
+  <details id="sale">
+    <summary>看附近在售的房子</summary>
+    <div class="f" id="filters"></div>
+    <div class="go" id="links"></div>
+    <p class="n">按下去會在新分頁打開該網站的大安在售物件。591 會帶入型態和房數，永慶會帶入附近的路名；其餘條件請在網站上再選一次。</p>
+  </details>
+  <p class="src">以你站的地方為中心。橘色街道是範圍內走得到的路；加分設施用沿街走路的距離，留意設施（電塔、殯葬、加油站等，影響不看路）用直線距離，紅色虛線圈就是直線範圍。設施位置來自 Overture Maps（含 OpenStreetMap），可能有遺漏或過時。</p>
+</section>
+
+<div id="toast" hidden><span></span><button type="button">復原</button></div>
+
+<script src="../../banqiao/map/vendor/leaflet.js"></script>
+<script>
+// 大安的設定；程式和板橋地圖共用 banqiao/map/，資料在這裡的 data/
+window.MAPAREA={key:'daan',town:'大安區',outline:'data/area.json',me:'fuhMe.daan',
+  start:[25.03333, 121.54355],view:[25.0265, 121.5435],bounds:[[25.0072,121.5217],[25.0454,121.5659]],
+  s591:'regionid=1&section=5',sinyi:'Taipei-city/106-zip',yungching:'台北市-大安區',
+  stations:[['BL14','忠孝新生',25.04229,121.53284],['BL15','忠孝復興',25.04154,121.54377],['BL16','忠孝敦化',25.04151,121.54948],['BL17','國父紀念館',25.04134,121.55739],['R05','大安',25.03333,121.54355],['R06','大安森林公園',25.03356,121.53528],['R07','東門',25.03384,121.52926],['R04','信義安和',25.03313,121.55273],['G09','古亭',25.02672,121.52272],['BR08','科技大樓',25.0261,121.54346],['BR07','六張犁',25.02382,121.55312],['G08','台電大樓',25.02067,121.52821],['BR06','麟光',25.01844,121.55891],['G07','公館',25.01492,121.53426]],
+  origins:[]};
+</script>
+<script src="../../banqiao/map/rpg.js"></script>
+<script src="../../banqiao/map/app.js"></script>
+</body>
+</html>

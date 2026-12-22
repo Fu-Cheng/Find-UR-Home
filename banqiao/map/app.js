@@ -40,7 +40,7 @@ const AREA=Object.assign({key:'banqiao',town:'板橋區',outline:'data/banqiao.j
   origins:[{n:'捷運海山站',k:'板南線',lat:24.985318,lng:121.448786},{n:'捷運中原站',k:'環狀線',lat:25.008178,lng:121.484274},
   {n:'板橋車站',k:'台鐵・高鐵',lat:25.01376,lng:121.4642},{n:'浮洲車站',k:'台鐵',lat:25.004192,lng:121.444762}]},window.MAPAREA);
 const STATIONS=AREA.stations;
-const lineC=c=>({Y:'#f5c400',G:'#008659'})[c[0]]||'#0070bd';
+const LINE={Y:['環狀線','#f5c400'],G:['松山新店線','#008659'],R:['淡水信義線','#e3002c'],O:['中和新蘆線','#d98200'],BR:['文湖線','#a56b1c'],BL:['板南線','#0070bd']},lineOf=c=>LINE[c.replace(/\d+/,'')]||LINE.BL,lineC=c=>lineOf(c)[1];
 
 // ---------- state ----------
 const S={on:{},R:300,me:null,head:0,follow:true,target:null,keys:new Set(),joy:[0,0],last:null};
@@ -74,7 +74,7 @@ RPG.init(map);
 // ---------- data ----------
 const D={fac:null,v:null,roads:null,bq:null,items:[]};
 const layers={};for(const k in CAT)layers[k]=L.layerGroup();
-const areaLayers={park:L.layerGroup(),school:L.layerGroup(),hospital:L.layerGroup(),industry:L.layerGroup(),power:L.layerGroup()};
+const areaLayers={park:L.layerGroup(),school:L.layerGroup(),hospital:L.layerGroup(),industry:L.layerGroup(),funeral:L.layerGroup(),power:L.layerGroup()};
 function icon(cat,size){const C=CAT[cat];return L.divIcon({className:'',html:`<div class="fi ${size||''}" style="background:${C.c}">${C.e}</div>`,iconSize:size==='big'?[34,34]:size==='sm'?[20,20]:[26,26]})}
 function popup(it){return `<b>${esc(it.n)}</b><br><span style="color:${CAT[it.c].c}">${CAT[it.c].g?'加分':'留意'} · ${esc(it.sub||CAT[it.c].n)}</span><br><span class="pd wi" data-i="${it.i}"></span><br>${walkBtn(L.latLng(it.lat!=null?it.lat:(L.geoJSON(it.g).getBounds().getCenter().lat),it.lng!=null?it.lng:(L.geoJSON(it.g).getBounds().getCenter().lng)))}`}
 
@@ -93,9 +93,10 @@ function build(){
   L.polyline(ring,{pane:'mask',color:'#ff5a1f',weight:2.5,opacity:.8,dashArray:'8 6',interactive:false}).addTo(map);
   // areas
   const AS={park:{color:'#2b9348',fillColor:'#7bc67e',fillOpacity:.45,weight:1},school:{color:'#f08c00',fillColor:'#ffc078',fillOpacity:.45,weight:1},
-    hospital:{color:'#0b7285',fillColor:'#99e9f2',fillOpacity:.45,weight:1},industry:{color:'#7f5539',fillColor:'#b08968',fillOpacity:.35,weight:1,dashArray:'4 3'}};
+    hospital:{color:'#0b7285',fillColor:'#99e9f2',fillOpacity:.45,weight:1},industry:{color:'#7f5539',fillColor:'#b08968',fillOpacity:.35,weight:1,dashArray:'4 3'},cemetery:{color:'#495057',fillColor:'#adb5bd',fillOpacity:.4,weight:1,dashArray:'4 3'}};
   for(const k in fac.polys)for(const p of fac.polys[k]){
-    L.geoJSON(p.g,{pane:'areas',interactive:false,style:AS[k]}).addTo(areaLayers[k]);
+    L.geoJSON(p.g,{pane:'areas',interactive:false,style:AS[k]}).addTo(areaLayers[k==='cemetery'?'funeral':k]);
+    if(k==='cemetery'){items.push({c:'funeral',n:p.n||'墓地',sub:'墓地',g:p.g,a:p.a,i:items.length,area:1,list:true,named:p.n?1:0});continue}
     if(k==='industry'||(k==='park'&&!p.n))items.push({c:k,n:k==='industry'?'工廠・工業區':'公園綠地',g:p.g,a:p.a,i:items.length,area:1,list:k==='industry'||p.a>3000});
     else if(p.n)items.push({c:k,n:p.n,g:p.g,a:p.a,i:items.length,area:1,list:true,named:1});
   }
@@ -174,7 +175,7 @@ function followPath(dist){let moved=false,guard=0;
     const u=uvec(S.ea,S.eb);S.head=Math.atan2(u[0],u[1])*180/Math.PI}
   if(S.path&&!S.path.length)S.path=null;return moved}
 // 走到這裡 starts from a station: the nearest MRT, TRA or HSR station by street, with the others one tap away
-const ORIG=[...STATIONS.map(([c,n,la,ln])=>({n:'捷運'+n+'站',k:({Y:'環狀線',G:'松山新店線'})[c[0]]||'板南線',lat:la,lng:ln})),...AREA.origins];
+const ORIG=[...STATIONS.map(([c,n,la,ln])=>({n:'捷運'+n+'站',k:lineOf(c)[0],lat:la,lng:ln})),...AREA.origins];
 const FAR=2500; // metres: farther than this we just say how far it is
 function distsFrom(q,max){const n=WK.n,Dd=new Float64Array(n).fill(Infinity),H=[];
   const push=(d,x)=>{H.push([d,x]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};

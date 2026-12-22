@@ -18,5 +18,33 @@
   "city": "臺北市",
   "town": "萬華區",
   "map": true
+ },
+ "daan": {
+  "name": "大安",
+  "file": "A",
+  "city": "臺北市",
+  "town": "大安區",
+  "map": true
+ },
+ "shilin": {
+  "name": "士林",
+  "file": "A",
+  "city": "臺北市",
+  "town": "士林區",
+  "map": true
+ },
+ "zhongzheng": {
+  "name": "中正",
+  "file": "A",
+  "city": "臺北市",
+  "town": "中正區",
+  "map": true
+ },
+ "zhongshan": {
+  "name": "中山",
+  "file": "A",
+  "city": "臺北市",
+  "town": "中山區",
+  "map": true
  }
 }

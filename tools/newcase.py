@@ -17,7 +17,7 @@ TODAY = D.date.today()
 ALIAS = {'樂晴II': '樂晴2', '金洋微上': '微上', '豐采520': '豐采', '豐邑豐采520': '豐采', '金鋐微墨': '金鋐微墨透天社區', '恰恰好': '恰恰好透天社區', '帝景六號': '帝景6號'}
 # 完工後的門牌自動對不到備查建案時的對照（門牌開頭 → 案名）
 DOOR = {'大漢街6': '帝景2號', '大漢街5': '帝景2號'}
-SHOW = {'新濠一?': '新濠一滙'}
+SHOW = {'新濠一?': '新濠一滙', '漢皇城?': '漢皇城双', '宏築天?': '宏築天藴'}
 FW = str.maketrans('０１２３４５６７８９（）－／', '0123456789()-/')
 CN = dict(zip('一二三四五六七八九', range(1, 10)))
 
@@ -170,6 +170,14 @@ def period(s):
     who = [n for n, v in (('建商自售', own), ('代銷', ag)) if v.strip(' ;') and not v.startswith('無')]
     return who, min((d for d in map(day, re.findall(r'\b1[01]\d{5}\b', s)) if d), default=None)
 
+def whole(R):
+    """備查檔有幾列在欄位中間換行，變成兩列，這裡接回一列"""
+    out = []
+    for r in R:
+        if out and len(out[-1]) < 14: a = out[-1]; out[-1] = a[:-1] + [a[-1] + r[0]] + r[1:]
+        else: out.append(r)
+    return [r + [''] * (15 - len(r)) for r in out]
+
 def build(area, case, deals):
     L, city, town = AREAS[area]
     A = [r for r in deals(L, 'A', town) if r[1].startswith('房地')]
@@ -184,7 +192,7 @@ def build(area, case, deals):
             if '解約' in ','.join(r[30:]): gone += 1; continue
             ok[(r[29], r[9]) if r[29].strip() else r[27]] = r         # 同一戶重複登錄只算最新一筆
         return [parse(r) for r in ok.values()], gone
-    for r in rows(case.read(f'{L.lower()}_lvr_buildcase.csv')):
+    for r in whole(rows(case.read(f'{L.lower()}_lvr_buildcase.csv'))):
         if r[0] != town or not re.search('住|集合', r[6] + r[5]): continue
         if re.search('廠房|工業用', r[6]) or ('工廠' in r[6] and '住宅' not in r[6]): continue
         k = key(r[1]); used.add(k); X, gone = sold(k); who, start = period(r[9]); ds = [x['d'] for x in X if x['d']]

@@ -28,12 +28,13 @@ function parseListing(raw){
   const num=m=>val(m[1]),n=(k,l,r)=>field(k,l,r,num),any=(re,k)=>{for(const o of L){const m=o.text.match(re);if(m){if(k)src[k]=[o];return m}}return null};
   const area=new RegExp('^[: ]*(?:約)?'+NUM+' ?(?:坪(?!數)|$)'),o={src,alts};
   // 地址
-  const RD=/((?:縣(?=[民政]))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)(?:[東西南北]?[一二三四五六七八九十\d]+段)?(?:\d+巷)?(?:\d+弄)?(?:\d+(?:之\d+)?號)?)/;
-  let ad=null;for(const p of L){const m=p.text.match(/(?:竹北市|[區鄉鎮市])\s*(?:\S{1,3}里)?((?:縣(?=[民政]))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)[^\s,()|]*)/);if(m){ad=m[1];src.address=[p];break}}
+  const RD=/((?:縣(?=[民政])|市(?=民大道))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)(?:[東西南北]?[一二三四五六七八九十\d]+段)?(?:\d+巷)?(?:\d+弄)?(?:\d+(?:之\d+)?號)?)/;
+  let ad=null;for(const p of L){const m=p.text.match(/(?:竹北市|[區鄉鎮]|市(?!民大道))\s*(?:\S{1,3}里)?((?:縣(?=[民政])|市(?=民大道))?[^\s,區鄉鎮市縣:()|\d]{1,6}(?:路|街|大道)[^\s,()|]*)/);if(m){ad=m[1];src.address=[p];break}}
   if(!ad)ad=field('address',/地址|位置/,RD)||(any(new RegExp('^'+RD.source),'address')||[])[1]||null;
   if(ad){const m=ad.match(RD);o.address=m?m[1]:ad}
   const T0=(src.address||[])[0]?.text||'';
-  o.city=(T0.match(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區)/)||T0.replace(/^\S{2}[縣市]/,'').match(/([^\s縣市]{1,2}區)/)||any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區)(?=\S*[路街])/)||[])[1]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':L.some(p=>/萬華/.test(p.text))?'萬華區':null);
+  o.city=(T0.match(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區|大安區|士林區|中正區|中山區)/)||T0.replace(/^\S{2}[縣市]/,'').match(/([^\s縣市]{1,2}區)/)||any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區|大安區|士林區|中正區|中山區)(?=\S*[路街])/)||[])[1]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':L.some(p=>/萬華/.test(p.text))?'萬華區':null);
+  const twin=/(基隆市(?:中正|中山)區|台中市大安區)/;o.city=(twin.exec(T0)||!T0&&any(twin)||[])[1]||o.city; // 別的縣市也有同名的區
   // 社區名稱：只認有「社區」「建案」標示的，標題多半是廣告詞
   o.community=field('community',/^(?:社區|建案)(?:名稱)?(?![規管公總均大設戶平評有的])/,/^[: ]*([\u4e00-\u9fffA-Za-z0-9+＋.·\- ]{2,16})$/);if(o.community&&(/^[\d.\- ]+$|^無|查看|更多|管理|規劃|坪|萬|樓$|年$/.test(o.community)||KNOWN.test(o.community)))o.community=null;
   // 坪數

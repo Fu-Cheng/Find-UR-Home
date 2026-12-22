@@ -12,14 +12,16 @@ function place(text){
   if(full)return {town:w,rest:text};
   const l=!c&&E?.locate(t);if(l&&!l.missing)return {rest:text};
   if(w||(c&&!/新北市|新竹縣|台北市/.test(c)))return {bad:c+w,rest:text};
-  const s=TOWNS.find(n=>r.startsWith(n.slice(0,-1))&&r.length>n.length-1);
+  const s=TOWNS.find(n=>r.startsWith(n.slice(0,-1))&&r.length>n.length-1&&!/^([東西南北]?[路街]|大道|公園|紀念堂)/.test(r.slice(n.length-1))); // 中山北路、中正路、大安路是路名，不是區名
   return s?{town:s,rest:r.slice(s.length-1)}:{rest:r}}
 function go(town,q){try{localStorage.setItem('avm-handoff',JSON.stringify({...q,city:town}));location.href=A.others[town];return true}catch{note(`這間在${town}，請回首頁選${town}再估一次。`,1);return false}}
 const roads={};async function elsewhere(street){ // 這一區沒有的路，到其他支援的區找
   for(const t in A.others){try{roads[t]??=new Set((await (await fetch(A.others[t]+'data/addr.json')).json()).map(r=>r[0]));if(roads[t].has(street))return t}catch(x){console.error(x)}}return null}
+const TPE=['萬華區','大安區','士林區','中正區','中山區']; // 台北市的路常跨好幾區（例如新生南路一段），這一區沒有的門牌到市內其他區找
+async function sameRoad(street,no){for(const t of TPE){if(!A.others[t])continue;try{const r=(await (await fetch(A.others[t]+'data/addr.json')).json()).find(r=>r[0]===street);if(r)for(let i=1;i<r.length;i+=3)if(r[i]===no)return t}catch(x){console.error(x)}}return null}
 async function settle(){ // 地址打完才換區，避免打到一半跳頁
   const text=$('addr').value.trim();if(!E||!text)return;const p=place(text);let t=p.town;
-  if(!t&&!p.bad){const l=E.locate(p.rest);if(l?.missing)t=await elsewhere(l.street)}
+  if(!t&&!p.bad){const l=E.locate(p.rest);if(l?.missing)t=await elsewhere(l.street);else if(l?.no!=null&&!l.exact&&TPE.includes(A.town))t=await sameRoad(l.street,l.no)}
   if(t&&t!==A.town&&$('addr').value.trim()===text)go(t,{form:state()})}
 function verdict({ask,mid,lo,hi,pre}){
   if(!ask)return pre?'預售屋只能粗估':'模型估的合理總價';const d=(ask/mid-1)*100,p=Math.abs(d).toFixed(0);
@@ -219,7 +221,7 @@ $('txt').addEventListener('paste',()=>setTimeout(()=>$('read').click()));$('read
   if(/^https?:\/\/\S+$/.test(t))return note('只有網址讀不到。請打開物件頁截圖，再按「選擇截圖」。',1);
   shots=[];review(parseListing(fromText(t)))};
 // 這一區看過的房子排成一排，左右滑切換。紀錄存在自己的瀏覽器（fuh.homes.v1，和地圖共用），不會上傳
-const HOMES='fuh.homes.v1',AR=location.pathname.match(/\/(zhubei|wanhua)(?=\/|$)/)?.[1]||'banqiao';
+const HOMES='fuh.homes.v1',AR=location.pathname.match(/\/(zhubei|wanhua|daan|shilin|zhongzheng|zhongshan)(?=\/|$)/)?.[1]||'banqiao';
 let seenNow=null,track=false,cur=null,at=null,tm=0,pend=null,draft=null; // cur：表格裡這間的紀錄，at：畫面上那一張，draft：滑走時還沒存的表格
 const readH=()=>{try{const a=JSON.parse(localStorage.getItem(HOMES)||'[]');return Array.isArray(a)?a.filter(h=>h&&typeof h.id==='string'):[]}catch{return []}};
 const writeH=H=>{while(H.length>200){const bare=H.filter(h=>!h.vote&&!h.note),P=bare.length?bare:H;H.splice(H.indexOf(P.reduce((m,h)=>h.t<m.t?h:m)),1)} // 滿了先刪沒評價、沒註解的

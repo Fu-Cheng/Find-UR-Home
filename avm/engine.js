@@ -1,11 +1,13 @@
-// 估價引擎（竹北、板橋、萬華共用）：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
+// 估價引擎（各區共用）：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
 const HAN='零一二三四五六七八九';
 const han=n=>{n=+n;const t=Math.floor(n/10),o=n%10;return (t<2?'':HAN[t])+(t?'十':'')+(o||!t?HAN[o]:'')};
 function normAddr(a){
-  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^((新竹縣|新北市|台北市)?(竹北市|板橋區|萬華區))*/,'');
+  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^((新竹縣|新北市|台北市)?(竹北市|板橋區|萬華區|大安區|士林區|中正區|中山區))*/,'');
   a=a.replace(/(\d+)[-－](\d+)號/g,'$1之$2號').replace(/^[^路街道段巷弄]{1,3}里(\d+鄰)?/,'').replace(/\d+鄰/,'');
   return a.replace(/(\d+)段/g,(m,n)=>han(n)+'段').replace(/(\d+)(?=[路街])/g,(m,n)=>han(n));
 }
+// 成交資料裡鄰區的門牌帶著區名（本區的不帶），區名要留著，否則會和本區同名的路混在一起
+const dealAddr=a=>{const m=a.match(/^..區/);return m?m[0]+normAddr(a.slice(3)):normAddr(a)};
 const ST=/^(.+?[路街道](?:[東西南北]?[一二三四五六七八九十]+段|[東西南北]段)?(?:\d+巷)?(?:\d+弄)?)(?:(\d+)(?:之\d+)?號?)?/;
 const digits=s=>s.replace(/[一二三四五六七八九十]+(?=樓|$)/g,m=>{const [a,b]=m.includes('十')?m.split('十'):[null,m];return String((a===null?0:(a?HAN.indexOf(a):1)*10)+(b?HAN.indexOf(b):0))});
 function makeEngine({cfg,deals,trees,addr}){
@@ -31,7 +33,7 @@ function makeEngine({cfg,deals,trees,addr}){
   }
   function buildings(street,max=24){ // 這條路上有成交的房子，給只知道路名的人挑
     const G=new Map();
-    for(const r of D){if(r.B)continue;const m=normAddr(r.a).match(ST);if(!m||!m[2]||!(m[1]===street||m[1].startsWith(street)))continue;
+    for(const r of D){if(r.B)continue;const m=dealAddr(r.a).match(ST);if(!m||!m[2]||!(m[1]===street||m[1].startsWith(street)))continue;
       const k=m[1]+m[2]+'號',g=G.get(k)||{k,n:0,tf:r.tf,kc:r.kc,age:null,no:+m[2],pgs:[]};g.n++;g.pgs.push(r.pg);if(r.age!=null)g.age=Math.max(0,Math.round((r.age+(cfg.mon-r.mon)/12)*10)/10);G.set(k,g);}
     return [...G.values()].sort((a,b)=>b.n-a.n).slice(0,max).sort((a,b)=>a.no-b.no);
   }
@@ -73,12 +75,12 @@ function makeEngine({cfg,deals,trees,addr}){
     return out.sort((a,b)=>a.deals[0].d<b.deals[0].d?1:-1);
   }
   function recent(door,deal,q){ // 前次成交換算到現在的單價（對數）；盲測中只有一年內、或公寓的前次成交有幫助
-    if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&normAddr(r.a).startsWith(door.replace(/號$/,'')));
+    if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&dealAddr(r.a).startsWith(door.replace(/號$/,'')));
     return r&&q.kc!==3&&(cfg.mon-r.mon<=12||q.kc===2)?r.ty+cfg.tiq:null;
   }
   // 社區：建築完成日相同、門牌相連的一群。comm.json 是每個社區的門牌清單，沒列到的門牌自成一棟
   let CM=null,DK=null;
-  const doorKey=a=>{const m=normAddr(a).match(ST);return m&&m[2]?m[1]+m[2]:null};
+  const doorKey=a=>{const m=dealAddr(a).match(ST);return m&&m[2]?m[1]+m[2]:null};
   const now12=r=>r.age==null?null:r.age+(cfg.mon-r.mon)/12;
   const doorsOf=()=>DK??=new Map(D.filter(r=>!r.B).map(r=>[r,doorKey(r.a)]));
   function community(l,q){ // 門牌本身有成交就用它；沒有的話，找 45 公尺內、樓高和屋齡都相符的成交

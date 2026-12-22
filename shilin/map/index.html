@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Find UR Home · 士林</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../banqiao/map/vendor/leaflet.css">
+<link rel="stylesheet" href="../../banqiao/map/style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <a class="brand" href="../../" aria-label="回到選地區首頁"><b>‹ Find UR Home</b><span>士林</span></a>
+  <button id="fitHomes" type="button" hidden>🏠 查過的物件 <span id="homeN">0</span></button>
+</header>
+
+<div id="chips" role="group" aria-label="顯示哪些設施"></div>
+
+<section id="sheet" aria-label="附近">
+  <button id="grab" type="button" aria-label="展開或收合"><i></i></button>
+  <div class="loc"><b id="locV">士林區</b><span id="locR">列出你身邊的設施；點地圖、設施或查過的物件，按「走到這裡」就會沿著馬路走過去</span></div>
+  <div class="rad" role="group" aria-label="範圍">
+    <button data-r="300" type="button">300 m</button><button data-r="500" type="button">500 m</button><button data-r="1000" type="button">1 km</button>
+  </div>
+  <div class="sum"><div class="good"><b id="nGood">0</b><span>加分設施</span></div><div class="bad"><b id="nBad">0</b><span>需留意設施</span></div></div>
+  <div class="lists">
+    <div><h3 class="g">加分 <small>走路距離</small></h3><ul id="lGood"></ul></div>
+    <div><h3 class="b">留意 <small>直線距離</small></h3><ul id="lBad"></ul></div>
+  </div>
+  <details id="sale">
+    <summary>看附近在售的房子</summary>
+    <div class="f" id="filters"></div>
+    <div class="go" id="links"></div>
+    <p class="n">按下去會在新分頁打開該網站的士林在售物件。591 會帶入型態和房數，永慶會帶入附近的路名；其餘條件請在網站上再選一次。</p>
+  </details>
+  <p class="src">以你站的地方為中心。橘色街道是範圍內走得到的路；加分設施用沿街走路的距離，留意設施（電塔、殯葬、加油站等，影響不看路）用直線距離，紅色虛線圈就是直線範圍。設施位置來自 Overture Maps（含 OpenStreetMap），可能有遺漏或過時。</p>
+</section>
+
+<div id="toast" hidden><span></span><button type="button">復原</button></div>
+
+<script src="../../banqiao/map/vendor/leaflet.js"></script>
+<script>
+// 士林的設定；程式和板橋地圖共用 banqiao/map/，資料在這裡的 data/
+window.MAPAREA={key:'shilin',town:'士林區',outline:'data/area.json',me:'fuhMe.shilin',
+  start:[25.09349, 121.52625],view:[25.094, 121.5255],bounds:[[25.0742,121.4571],[25.1954,121.6078]],
+  s591:'regionid=1&section=8',sinyi:'Taipei-city/111-zip',yungching:'台北市-士林區',
+  stations:[['R16','士林',25.09349,121.52625],['R15','劍潭',25.08429,121.52498],['R17','芝山',25.103,121.52252],['R18','明德',25.10986,121.51877],['R14','圓山',25.07142,121.52014]],
+  origins:[]};
+</script>
+<script src="../../banqiao/map/rpg.js"></script>
+<script src="../../banqiao/map/app.js"></script>
+</body>
+</html>
