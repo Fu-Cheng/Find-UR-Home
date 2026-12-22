@@ -1,6 +1,6 @@
 // 已支援的行政區。要新增一區，照格式加一筆就好：地圖上色、縣市標示和清單都會自動更新。
 // county、town 用 home/counties.json 和 home/towns/ 裡的寫法（「台」不是「臺」）；links 第一個是點地圖時進入的頁面。
 window.AREAS = [
-  {county: '新北市', town: '板橋區', links: [['估合理房價', 'banqiao/'], ['看附近設施地圖', 'banqiao/map/']]},
-  {county: '新竹縣', town: '竹北市', links: [['估合理房價', 'zhubei/']]},
+  {county: '新北市', town: '板橋區', links: [['估合理房價', 'banqiao/'], ['看附近設施地圖', 'banqiao/map/'], ['看建商新建案', 'new/#banqiao']]},
+  {county: '新竹縣', town: '竹北市', links: [['估合理房價', 'zhubei/'], ['看建商新建案', 'new/#zhubei']]},
 ];
