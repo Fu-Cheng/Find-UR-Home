@@ -1,5 +1,6 @@
 // 新建案清單。資料由 tools/newcase.py 產生：new/data/<區>.json
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let MAPS = new Set();   // 有自己地圖的區
 let AREA = {};      // new/areas.json：代號 → 顯示名稱
 const TAB = {new: '最新開案', pre: '預售中', done: '新成屋', slow: '半年沒新簽約'};
 const cache = {};
@@ -22,13 +23,14 @@ const stage = o => o.done ? `${ym(o.done)}完工` : o.open ? `${ym(o.open)}開�
 function card(o) {
   const name = o.name || o.at, where = `${o.name ? o.name + ' ' : ''}${AREA[area]}${o.name ? '' : ' ' + o.at}`;
   const by = o.by && (/建築經理/.test(o.by) ? `${o.by}（信託登記，不是實際建商）` : o.by);
+  const map = MAPS.has(area) && o.x ? `<a href="../${area}/map/#case=${o.id}">看地圖</a>` : `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Google 地圖</a>`;
   return `<li id="c-${o.id}"><h2>${esc(name)}</h2>
 <p class="at">${esc([o.name && o.at, by].filter(Boolean).join('｜'))}</p>${o.name ? '' : '<p class="at">資料裡沒有案名</p>'}
 ${price(o)}
 <div class="sold">${o.hh ? `預售已登錄 <b>${o.sold}</b>／${o.hh} 戶${o.after ? `，完工後近一年再成交 ${o.after} 戶` : ''}<i aria-hidden="true"><i style="width:${Math.min(100, o.sold / o.hh * 100)}%"></i></i>` : o.after ? `完工後近一年成交 ${o.after} 戶` : `已登錄 ${o.sold} 戶，總戶數不明`}</div>
 <p class="facts">${esc([stage(o), o.tf && `${o.tf} 層`, o.who.length && o.who.join('、')].filter(Boolean).join('｜'))}</p>
 ${o.last?.length ? `<details><summary>最近成交</summary><table><tr><th>日期</th><th>樓</th><th>房</th><th>坪數</th><th>總價</th><th>單價</th></tr>${o.last.map(r => `<tr><td>${r[0].slice(2).replaceAll('-', '/')}</td><td>${r[1] ?? '–'}</td><td>${r[2] || '–'}</td><td>${r[3].toFixed(1)}</td><td>${n0(r[4])} 萬</td><td>${r[5]?.toFixed(1) ?? '–'}</td></tr>`).join('')}</table></details>` : ''}
-<p class="lk"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}" target="_blank" rel="noopener">看地圖</a><a href="https://www.google.com/search?q=${encodeURIComponent(where + ' 建案')}" target="_blank" rel="noopener">查建案</a></p></li>`;
+<p class="lk">${map}<a href="https://www.google.com/search?q=${encodeURIComponent(where + ' 建案')}" target="_blank" rel="noopener">查建案</a></p></li>`;
 }
 
 const SORT = {
@@ -59,5 +61,6 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab =
 $('#sort').onchange = e => { sort = e.target.value; draw() };
 fetch('areas.json').then(r => r.json()).then(d => {
   AREA = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.name]));
+  MAPS = new Set(Object.keys(d).filter(k => d[k].map));
   addEventListener('hashchange', open); open();
 }).catch(() => $('#n').textContent = '資料沒載到，請重新整理。');
