@@ -65,11 +65,12 @@ function makeEngine({cfg,deals,trees,addr}){
     const G=new Map();for(const r of hist?.[door]||[]){if(!same(r,q))continue;const k=digits(r[0]),l=G.get(k)||[];l.push({d:day(r[4]),t:r[5],area:r[2],npk:r[6],pre:!!(r[7]&1),sp:!!(r[7]&2),bad:!!(r[7]&4)});G.set(k,l);}
     return [...G].map(([unit,deals])=>({unit,deals:deals.sort((a,b)=>a.d<b.d?1:-1)}));
   }
-  function doorOf(street,q){ // 只知道路名：樓層、總樓層、坪數都相同的成交只落在一個門牌時，就是那一棟
-    if(!hist||q.fl==null||q.tf==null||!q.area)return null;const S=new Set();
-    for(const k in hist){if(!k.startsWith(street))continue;const s=k.replace(/\d+$/,'');if(s!==street&&!/^\d+[巷弄]/.test(s.slice(street.length)))continue;
-      if(hist[k].some(r=>r[1]===q.fl&&r[8]===q.tf&&Math.abs(r[2]-q.area)<=.02))S.add(k);}
-    return S.size===1?[...S][0]+'號':null;
+  function onRoad(street,q){ // 只知道路名：整條路上同樓層、同坪數、同年份（沒有年份就比總樓層）的各戶
+    if(!hist||q.fl==null||!q.area||q.kc===3)return [];const out=[],now=new Date(),y=q.age==null?null:now.getFullYear()+now.getMonth()/12-1911-q.age;
+    for(const k in hist){if(!k.startsWith(street))continue;const s=k.replace(/\d+$/,'');if(s!==street&&!/^([東西南北]?[一二三四五六七八九十]+段)?(\d+[巷弄])*$/.test(s.slice(street.length)))continue;
+      if(!hist[k].some(r=>r[1]===q.fl&&Math.abs(r[2]-q.area)<=.02&&(r[9]&&y!=null?Math.abs(r[9]+.5-y)<=1.6:q.tf==null||r[8]===q.tf)))continue;
+      for(const h of history(k,{...q,npk:0,area:q.area}))if(h.deals.some(d=>Math.abs(d.area-q.area)<=.02))out.push({...h,door:k});}
+    return out.sort((a,b)=>a.deals[0].d<b.deals[0].d?1:-1);
   }
   function recent(door,deal,q){ // 前次成交換算到現在的單價（對數）；盲測中只有一年內、或公寓的前次成交有幫助
     if(!deal||deal.pre||deal.sp)return null;const r=D.find(r=>!r.B&&!r.pre&&r.d===deal.d&&Math.abs(r.t-deal.t)<=1&&r.fl===q.fl&&normAddr(r.a).startsWith(door.replace(/號$/,'')));
@@ -95,6 +96,6 @@ function makeEngine({cfg,deals,trees,addr}){
     return {mid:T(m),lo:T(l),hi:T(h),um:Math.exp(m),ul:Math.exp(l),uh:Math.exp(h),f,near,thin:c.cw==null||c.cw<-1,
       comps:c.list.filter(o=>!o.r.B).slice(0,5).map(o=>({...o.r,dk:o.dk,now:Math.exp(o.r.ty+cfg.tiq)}))};
   }
-  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},history,doorOf,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
+  return {setHist:h=>{hist=h},setExtra:e=>{ex=e},history,onRoad,recent,nuisance,zone,builder,get ready(){return {hist:!!hist,extra:!!ex}},locate,buildings,guess,mid,estimate,parking,run,D,cfg};
 }
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr};

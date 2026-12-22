@@ -27,6 +27,7 @@ button small{display:block;color:var(--mut);font-weight:400;font-size:13px}
 .bar u{position:absolute;top:-7px;bottom:-7px;width:4px;margin-left:-2px;background:var(--sun)}
 .bar s{position:absolute;top:-4px;height:42px;width:3px;margin-left:-1.5px;background:var(--sky)}.bar em{position:absolute;top:40px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-style:normal;font-weight:700;color:var(--sky)}.bar:has(em){margin-bottom:68px}
 .unit{border-left:3px solid var(--sky);padding:2px 0 2px 12px;margin:0 0 12px;font-size:15px;max-width:44em}.unit small{color:#b9c2c8;font-size:13px}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}.units button{color:#fff;border-color:#7d8891}.units button[aria-pressed=true]{background:#fff;color:#101214}.units button[aria-pressed=true] small{color:inherit}
 h3{font-size:16px;margin:18px 0 6px}#ctx a{color:inherit}.gr{background:var(--ink);color:var(--bg);padding:1px 8px;border-radius:3px}#ctx:empty{display:none}
 #say{font-size:17px;font-weight:500}.warn{border:1px solid var(--sun);padding:8px 10px;border-radius:4px;font-size:15px}
 [hidden]{display:none!important}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0 0}dt{font-size:13px;color:#b9c2c8}dd{margin:0;font:600 20px/1.3 "Inter Tight","Noto Sans TC",sans-serif}
