@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency: newcase
 jobs:
   update:
@@ -14,11 +15,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -I tools/newcase.py "$RUNNER_TEMP/newcase"
       - name: 有變才推送
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add new/data
           git diff --cached --quiet && { echo 沒有新資料; exit 0; }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m '新建案資料自動更新'
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
-          exit 1
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && ok=1 && break; sleep 10; done
+          [ "$ok" ]
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"   # 機器人的推送不會自動重建網站，要自己叫

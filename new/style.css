@@ -13,7 +13,7 @@ main{max-width:1180px;margin:auto;background:var(--sand);border-radius:18px 18px
 #tabs{display:flex;flex-wrap:wrap;gap:8px}
 #tabs button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid light-dark(#7f8f95,#5d737d);background:none;font-size:15px;font-weight:600}#tabs small{font:600 15px var(--num);margin-left:5px}
 #tabs [aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:var(--onfill)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:14px;color:var(--mut)}.row label{white-space:nowrap}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;font-size:14px;color:var(--mut)}.row label{flex:none;white-space:nowrap}
 select{min-height:44px;font-size:16px;color:var(--ink);background:var(--card);border:1px solid light-dark(#7f8f95,#5d737d);border-radius:10px;padding:0 8px}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 #list>li{background:var(--card);border-radius:16px;padding:16px}
