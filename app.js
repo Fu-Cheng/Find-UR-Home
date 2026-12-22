@@ -174,7 +174,7 @@ addEventListener('blur',()=>{S.keys.clear();S.run=false});
 // tap the map to walk there
 map.on('click',e=>{if(!S.me)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}S.target=e.latlng;S.follow=true});
 map.on('dragstart',()=>{S.follow=false});
-map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w):'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
+map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w)+'（約 '+Math.max(1,Math.round(w/80))+' 分鐘）':'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
   const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];S.target=L.latLng(it.lat,it.lng);S.follow=true;map.closePopup()}});
 
 let lastT=performance.now();
@@ -251,7 +251,7 @@ function update(force){if(!S.me||!D.items.length)return;const now=performance.no
     const key=it.c+'|'+it.n;if(seen.has(key))continue;seen.add(key);near[g].push([d,it])}
   for(const g of [1,0])near[g].sort((a,b)=>a[0]-b[0]);
   $('#nGood').textContent=near[1].length;$('#nBad').textContent=near[0].length;
-  const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^[BY]/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
+  const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^[BY]/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}${CAT[it.c].g&&WK.ok&&d>=1?' · '+Math.max(1,Math.round(d/80))+' 分':''}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
   $('#lGood').innerHTML=li(near[1]);$('#lBad').innerHTML=li(near[0]);
   const v=village(S.me),r=road(S.me);here={v,road:r};
   $('#locV').textContent=v||'板橋區';$('#locR').textContent=r?'近 '+r:'';
