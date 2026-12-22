@@ -1,0 +1,24 @@
+name: 更新新建案資料
+on:
+  schedule:
+    - cron: '17 1 2,12,22 * *'   # 台灣時間 09:17；政府資料每月 1、11、21 日更新
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: newcase
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I tools/newcase.py "$RUNNER_TEMP/newcase"
+      - name: 有變才推送
+        run: |
+          git add new/data
+          git diff --cached --quiet && { echo 沒有新資料; exit 0; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '新建案資料自動更新'
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
+          exit 1

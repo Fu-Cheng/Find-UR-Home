@@ -5,12 +5,13 @@
   預售備查建案（每月 1 日更新）＋預售屋成交 B ＋買賣成交 A（每月 1、11、21 日更新）。
 只用標準函式庫。下載過的檔案會留在暫存資料夾重複使用，要重抓就刪掉。
 """
-import collections as C, concurrent.futures as F, csv, datetime as D, io, json, os, re, statistics as S, sys, urllib.request, zipfile
+import collections as C, concurrent.futures as F, csv, datetime as D, io, json, os, re, statistics as S, sys, time, urllib.request, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = sys.argv[1] if len(sys.argv) > 1 else '/tmp/newcase'
 URL = 'https://plvr.land.moi.gov.tw/'
-AREAS = {'banqiao': ('F', '新北市', '板橋區'), 'zhubei': ('J', '新竹縣', '竹北市')}
+# 地區都寫在 new/areas.json，加一筆就會一起更新，頁面也會多一個按鈕
+AREAS = {k: (v['file'], v['city'], v['town']) for k, v in json.load(open(f'{ROOT}/new/areas.json')).items()}
 TODAY = D.date.today()
 # 登錄的案名和備查的案名寫法不同時的對照；'?' 是政府檔案裡缺掉的字
 ALIAS = {'樂晴II': '樂晴2', '金洋微上': '微上', '豐采520': '豐采', '豐邑豐采520': '豐采', '金鋐微墨': '金鋐微墨透天社區', '恰恰好': '恰恰好透天社區', '帝景六號': '帝景6號'}
@@ -23,7 +24,13 @@ CN = dict(zip('一二三四五六七八九', range(1, 10)))
 def get(path):
     fn = os.path.join(TMP, re.sub(r'\W', '_', path))
     if not os.path.exists(fn):
-        with urllib.request.urlopen(URL + path, timeout=180) as r: data = r.read()
+        for i in range(4):
+            try:
+                with urllib.request.urlopen(URL + path, timeout=180) as r: data = r.read()
+                break
+            except OSError as e:
+                if i == 3: raise SystemExit(f'下載失敗：{path}：{e}')
+                time.sleep(15 * 2 ** i)
         with open(fn + '.part', 'wb') as f: f.write(data)
         os.replace(fn + '.part', fn)
     return open(fn, 'rb').read()
@@ -63,6 +70,9 @@ def download():
     zips = [f'DownloadHistory?type=history&fileName={i}' for i in issues] + ['Download?type=zip&fileName=lvr_landcsv.zip']
     with F.ThreadPoolExecutor(6) as p:
         season = dict(zip(jobs, p.map(get, jobs))); packs = [zipfile.ZipFile(io.BytesIO(b)) for b in p.map(get, zips)]
+    # 少了任何一季，已簽約戶數就會變少，只容許最新一季還沒出版，和登錄還很少的早期沒有檔案
+    lost = [j for j, b in season.items() if '鄉鎮市區'.encode() not in b[:40] and '110S3' <= j[22:27] < seasons[-1]]
+    if lost: raise SystemExit(f'有 {len(lost)} 個季檔不是正常資料：{lost[:3]}')
     case = zipfile.ZipFile(io.BytesIO(get('Download?type=zip&PayType=saleremark&fileName=lvr_buildcasecsv.zip')))
     def deals(L, k, town):
         out = {}
@@ -147,8 +157,9 @@ def build(area, case, deals):
         o.update(summary(X)); out.append(o)
     # 新成屋：完工後才第一次出現成交的戶（這一戶沒有更早的紀錄），同社區近一年有 3 戶以上才算還在賣
     data = f'{ROOT}/{area}/data/'
-    comm = {d: i for i, g in enumerate(json.load(open(data + 'comm.json'))) for d in g}
-    names = {d: n for n, g in json.load(open(data + 'name.json')).items() for d in g}
+    load = lambda f, empty: json.load(open(data + f)) if os.path.exists(data + f) else empty      # 還沒有估價頁的區就沒有這兩個檔
+    comm = {d: i for i, g in enumerate(load('comm.json', [])) for d in g}
+    names = {d: n for n, g in load('name.json', {}).items() for d in g}
     unit = C.defaultdict(list)
     for r in A:
         done, d, addr = day(r[14]), day(r[7]), clean(r[2], city, town).replace(' ', '')
@@ -186,11 +197,29 @@ def build(area, case, deals):
         o['s'] = s
     return [o for o in out if o['s']], A, B
 
+def check(old, new):
+    """和上一版比，回傳不對勁的地方"""
+    if not new['list'] or not new['deals']: return ['沒有資料']
+    if not old: return []
+    e = [f'{n}從 {old[k]} 倒退到 {new[k]}' for k, n in (('filed', '備查日期'), ('deals', '簽約日期')) if new[k] < old[k]]
+    if len(new['list']) < .7 * len(old['list']): e.append(f"建案從 {len(old['list'])} 掉到 {len(new['list'])}")
+    was = {(o['name'], o['at']): o['sold'] for o in old['list']}
+    both = [(was[k], o['sold']) for o in new['list'] if (k := (o['name'], o['at'])) in was]
+    if sum(b for _, b in both) < .95 * sum(a for a, _ in both): e.append('同一批建案的已簽約戶數變少')
+    if len(both) < .6 * len(old['list']): e.append('和上一版重複的建案太少')
+    return e
+
 if __name__ == '__main__':
     case, deals = download()
     made = max(i.date_time for i in case.infolist())
+    todo, bad = {}, []
     for a in AREAS:
         out, A, B = build(a, case, deals)
-        # 每筆成交的日期上限：預售申報期是 30 天，最近一個月的一定不完整
-        json.dump(dict(filed=f'{made[0]}-{made[1]:02d}-{made[2]:02d}', deals=max(d for d in (day(r[7]) for r in B) if d), list=out), open(f'{ROOT}/new/data/{a}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-        print(a, dict(C.Counter(o['s'] for o in out)))
+        new = dict(filed=f'{made[0]}-{made[1]:02d}-{made[2]:02d}', deals=max((d for d in (day(r[7]) for r in B) if d), default=''), list=out)
+        fn = f'{ROOT}/new/data/{a}.json'; old = json.load(open(fn)) if os.path.exists(fn) else None
+        bad += [f'{a}：{e}' for e in check(old, new)]; todo[fn] = new
+        print(a, new['filed'], new['deals'], dict(C.Counter(o['s'] for o in out)))
+    # 任何一區不對就全部不寫，頁面繼續用舊資料
+    if bad: raise SystemExit('資料不對，保留舊的。' + '；'.join(bad))
+    for fn, new in todo.items():
+        with open(fn, 'w') as f: json.dump(new, f, ensure_ascii=False, separators=(',', ':'))

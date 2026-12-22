@@ -1,6 +1,6 @@
 // 新建案清單。資料由 tools/newcase.py 產生：new/data/<區>.json
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const AREA = {banqiao: '板橋', zhubei: '竹北'};
+let AREA = {};      // new/areas.json：代號 → 顯示名稱
 const TAB = {new: '最新開案', pre: '預售中', done: '新成屋', slow: '半年沒新簽約'};
 const cache = {};
 let area = '', tab = 'new', sort = 'new', D = null;
@@ -41,7 +41,7 @@ function draw() {
   if (!D) return;
   $('#tabs').innerHTML = Object.entries(TAB).map(([k, v]) => `<button data-k="${k}" aria-pressed="${k === tab}">${v}<small>${D.list.filter(o => o.s === k).length}</small></button>`).join('');
   const L = D.list.filter(o => o.s === tab).sort(SORT[sort]);
-  $('#n').textContent = `${L.length} 個建案`;
+  $('#n').textContent = `${L.length} 個建案｜資料到 ${D.deals.replaceAll('-', '/')}`;
   $('#list').innerHTML = L.map(card).join('');
   $('#src').innerHTML = `<p>價格是登錄的成交價，不是建商現在的開價；單價不含車位。沒登錄的戶數可能是地主戶或保留戶，不一定買得到。</p>${tab === 'done' ? '<p>完工後的成交可能有少數是屋主轉賣。</p>' : ''}<p>內政部資料：建案備查到 ${D.filed}，簽約到 ${D.deals}。</p>`;
 }
@@ -57,4 +57,7 @@ async function open() {
 $('#area').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.k };
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; draw(); $(`#tabs [data-k=${tab}]`).focus({preventScroll: true}) } };
 $('#sort').onchange = e => { sort = e.target.value; draw() };
-addEventListener('hashchange', open); open();
+fetch('areas.json').then(r => r.json()).then(d => {
+  AREA = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.name]));
+  addEventListener('hashchange', open); open();
+}).catch(() => $('#n').textContent = '資料沒載到，請重新整理。');
