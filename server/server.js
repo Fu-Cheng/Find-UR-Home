@@ -10,10 +10,12 @@ const PORT = +process.env.PORT || 8080, HOST = process.env.HOST || '0.0.0.0';
 const DAY = 864e5, SESSION_DAYS = 30;
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
 
-function load() { try { return JSON.parse(fs.readFileSync(USERS, 'utf8')) } catch (e) { if (e.code === 'ENOENT') return { users: [], sessions: {} }; throw e } }
+function load() { try { return fix(JSON.parse(fs.readFileSync(USERS, 'utf8'))) } catch (e) { if (e.code === 'ENOENT') return { users: [], sessions: {} }; throw e } }
+function fix(db) { for (const u of db.users) if (/^09\d{8}$/.test(u.phone)) u.phone = '+886' + u.phone.slice(1); return db }
 function save(db) { const tmp = USERS + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(tmp, USERS) }
-// 台灣手機：09xxxxxxxx，+886 9xxxxxxxx 也算同一支
-function phoneKey(p) { let d = String(p || '').replace(/[^\d+]/g, ''); if (d.startsWith('+886')) d = '0' + d.slice(4); else if (d.startsWith('886')) d = '0' + d.slice(3); d = d.replace(/\D/g, ''); return /^09\d{8}$/.test(d) ? d : null }
+// 台灣手機一律存成 +8869xxxxxxxx；輸入 9xx-xxx-xxx、09xx…、+886 9xx… 都算同一支
+function phoneKey(p) { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('886')) d = d.slice(3); if (d.startsWith('0')) d = d.slice(1); return /^9\d{8}$/.test(d) ? '+886' + d : null }
+const showPhone = k => '+886 ' + k.slice(4, 7) + '-' + k.slice(7, 10) + '-' + k.slice(10);
 function hash(pw, salt) { return crypto.scryptSync(pw, salt, 64).toString('hex') }
 const same = (a, b) => { const x = Buffer.from(a, 'hex'), y = Buffer.from(b, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y) };
 function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(c => { const i = c.indexOf('='); if (i > 0) o[c.slice(0, i).trim()] = decodeURIComponent(c.slice(i + 1).trim()) }); return o }
@@ -21,7 +23,7 @@ function send(res, code, obj, extra) { res.writeHead(code, Object.assign({ 'Cont
 function body(req) { return new Promise((ok, no) => { let s = ''; req.on('data', c => { s += c; if (s.length > 5e6) { no(new Error('too big')); req.destroy() } }); req.on('end', () => { try { ok(JSON.parse(s || '{}')) } catch (e) { no(e) } }) }) }
 function startSession(db, u, res) { const t = crypto.randomBytes(32).toString('hex'); db.sessions[t] = { u: u.id, exp: Date.now() + SESSION_DAYS * DAY }; return { 'Set-Cookie': `fuh_s=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}` } }
 function who(db, req) { const s = db.sessions[cookies(req).fuh_s]; if (!s || s.exp < Date.now()) return null; return db.users.find(u => u.id === s.u) || null }
-const pub = u => ({ username: u.username, phone: u.phone.slice(0, 4) + '***' + u.phone.slice(-3), created: u.created });
+const pub = u => ({ username: u.username || showPhone(u.phone), phone: showPhone(u.phone), created: u.created });
 // 很簡單的嘗試次數限制：同一個 IP 10 分鐘內最多 20 次登入／註冊
 const tries = new Map();
 function limited(req) { const ip = req.socket.remoteAddress, now = Date.now(), a = (tries.get(ip) || []).filter(t => now - t < 6e5); a.push(now); tries.set(ip, a); return a.length > 20 }
@@ -34,22 +36,20 @@ async function api(req, res, p) {
   if (p === '/api/logout') { delete db.sessions[cookies(req).fuh_s]; save(db); return send(res, 200, { ok: true }, { 'Set-Cookie': 'fuh_s=; Path=/; Max-Age=0' }) }
   if (limited(req)) return send(res, 429, { ok: false, msg: '嘗試太多次，10 分鐘後再試' });
   let b; try { b = await body(req) } catch (e) { return send(res, 400, { ok: false, msg: '資料格式不對' }) }
-  const username = String(b.username || '').trim(), pw = String(b.password || '');
+  const pw = String(b.password || '');
   if (p === '/api/register') {
     const phone = phoneKey(b.phone);
-    if (!username || username.length > 30) return send(res, 400, { ok: false, field: 'username', msg: '請輸入 1–30 個字的名稱' });
-    if (!phone) return send(res, 400, { ok: false, field: 'phone', msg: '請輸入手機號碼，例如 0912345678' });
+    if (!phone) return send(res, 400, { ok: false, field: 'phone', msg: '請輸入手機號碼，格式是 +886 9xx-xxx-xxx' });
     if (pw.length < 6) return send(res, 400, { ok: false, field: 'password', msg: '密碼至少 6 個字' });
     if (db.users.some(u => u.phone === phone)) return send(res, 409, { ok: false, field: 'phone', msg: '這支電話已經註冊過了，請直接登入' });
-    if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return send(res, 409, { ok: false, field: 'username', msg: '這個名稱有人用了' });
     const salt = crypto.randomBytes(16).toString('hex');
-    const u = { id: crypto.randomUUID(), username, phone, salt, pw: hash(pw, salt), created: new Date().toISOString() };
+    const u = { id: crypto.randomUUID(), phone, salt, pw: hash(pw, salt), created: new Date().toISOString() };
     db.users.push(u); const h = startSession(db, u, res); save(db); return send(res, 200, { ok: true, user: pub(u) }, h);
   }
   if (p === '/api/login') {
-    // 用名稱或電話都能登入
-    const ph = phoneKey(username), u = db.users.find(x => (ph && x.phone === ph) || x.username.toLowerCase() === username.toLowerCase());
-    if (!u || !same(hash(pw, u.salt), u.pw)) return send(res, 401, { ok: false, msg: '名稱／電話或密碼不對' });
+    // 用手機號碼登入
+    const ph = phoneKey(b.phone), u = ph && db.users.find(x => x.phone === ph);
+    if (!u || !same(hash(pw, u.salt), u.pw)) return send(res, 401, { ok: false, field: 'phone', msg: '手機號碼或密碼不對' });
     const h = startSession(db, u, res); save(db); return send(res, 200, { ok: true, user: pub(u) }, h);
   }
   if (p === '/api/data') {
