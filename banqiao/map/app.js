@@ -369,7 +369,7 @@ function casePopup(o){const st=CS[o.s]||['','#555'],nm=o.name||o.at||'建案';
   `<span class="mu">${esc([o.name?o.at:'',o.by].filter(Boolean).join(' · '))}</span>`+
   `<div class="hv"><div><small>簽約單價</small><b>${o.u?o.u.toFixed(1)+' 萬/坪':'—'}</b>${o.ur?`<small>${o.ur[0]}–${o.ur[1]}</small>`:''}</div><div><small>總價</small><b>${o.t?wan(o.t[0]).replace(' 萬','')+'–'+wan(o.t[1]):'—'}</b></div></div>`+
   `<span class="mu">${o.hh?'共 '+o.hh+' 戶':''}${o.sold!=null?'・已登錄 '+o.sold+' 戶':''}</span>`+
-  `${walkBtn(L.latLng(o.y,o.x))}<div class="hb"><a href="../../new/#${encodeURIComponent(AREA.key)}" target="_blank" rel="noopener">新建案頁</a></div></div>`}
+  `${walkBtn(L.latLng(o.y,o.x))}<div class="hb"><a href="../../new/#${encodeURIComponent(AREA.key)}/${encodeURIComponent(o.id)}" target="_blank" rel="noopener">新建案頁</a></div></div>`}
 function drawCases(){caseL.clearLayers();
   for(const o of cases){const st=CS[o.s]||['','#555'];
     const lab=o.u?o.u.toFixed(0)+' 萬/坪':(o.name||o.at||'').slice(0,6);
