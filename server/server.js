@@ -40,7 +40,7 @@ async function api(req, res, p) {
   if (p === '/api/register') {
     const phone = phoneKey(b.phone);
     if (!phone) return send(res, 400, { ok: false, field: 'phone', msg: '請輸入手機號碼，格式是 +886 9xx-xxx-xxx' });
-    if (pw.length < 6) return send(res, 400, { ok: false, field: 'password', msg: '密碼至少 6 個字' });
+    if (pw.length < 4) return send(res, 400, { ok: false, field: 'password', msg: '密碼至少 4 個字' });
     if (db.users.some(u => u.phone === phone)) return send(res, 409, { ok: false, field: 'phone', msg: '這支電話已經註冊過了，請直接登入' });
     const salt = crypto.randomBytes(16).toString('hex');
     const u = { id: crypto.randomUUID(), phone, salt, pw: hash(pw, salt), created: new Date().toISOString() };

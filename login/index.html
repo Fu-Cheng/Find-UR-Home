@@ -86,7 +86,7 @@ const f=document.getElementById('f'),tabs=document.getElementById('tabs'),err=do
 const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'/';return n.startsWith('/')&&!n.startsWith('//')?n:'/'})();
 let mode='login';
 function setMode(m){mode=m;tabs.classList.toggle('reg',m==='reg');f.classList.toggle('reg',m==='reg');tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
-  go.textContent=m==='reg'?'免費註冊':'登入';pw.autocomplete=m==='reg'?'new-password':'current-password';pw.placeholder=m==='reg'?'至少 6 個字':'';
+  go.textContent=m==='reg'?'免費註冊':'登入';pw.autocomplete=m==='reg'?'new-password':'current-password';pw.placeholder=m==='reg'?'至少 4 個字':'';
   err.textContent='';f.querySelectorAll('input').forEach(i=>i.removeAttribute('aria-invalid'))}
 tabs.onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 document.querySelector('.note').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();setMode(a.hash==='#reg'?'reg':'login');f.phone.focus()}};
@@ -100,7 +100,7 @@ f.onsubmit=async e=>{e.preventDefault();
   const n=digits(f.phone.value),d={phone:'+886'+n,password:pw.value};
   if(!/^9\d{8}$/.test(n))return bad('phone','請輸入手機號碼，格式是 +886 9xx-xxx-xxx');
   if(!d.password)return bad('password','請輸入密碼');
-  if(mode==='reg'&&d.password.length<6)return bad('password','密碼至少 6 個字');
+  if(mode==='reg'&&d.password.length<4)return bad('password','密碼至少 4 個字');
   go.disabled=true;go.textContent='請稍等…';
   try{const r=await fetch('/api/'+(mode==='reg'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),credentials:'same-origin'});
     let j={};try{j=await r.json()}catch{throw new Error('off')}
