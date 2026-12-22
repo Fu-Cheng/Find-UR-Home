@@ -51,6 +51,7 @@
 - `data/pre.json`：預售建案的實價登錄成交（不含解約），位置標 `rough` 的是用整條路的中點。
 - `data/ev.json`：新聞報導過的死亡事件，人工整理，只收報導有寫路名的，欄位是路名、日期、種類、媒體、連結。報導對不到社區，頁面一律標「不確定是不是這個社區」。不放當事人資料。
 - `data/name.json`：社區名稱 → 門牌。來源是預售登錄的案名（用簽約日期、總價、樓層對到門牌）和 Overture／OpenStreetMap 的大樓名稱，對不到就留空。
+- 估過的房子存在使用者瀏覽器的 localStorage（`fuh.homes.v1`，由 `avm/app.js` 的 `keep` 寫入，`banqiao/map/` 讀取），不上傳、不進 repo。
 
 ## 新建案（new/）
 - 網址：https://fu-cheng.github.io/Find-UR-Home/new/#banqiao 和 #zhubei。列出建商或代銷正在賣的預售屋和新成屋
