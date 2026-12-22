@@ -3,7 +3,7 @@ const FIX={'总':'總','総':'總','价':'價','価':'價','龄':'齡','齢':'�
 const clean=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ．，／：（）]/g,c=>c==='．'?'.':c==='，'?',':c==='／'?'/':c==='：'?':':c==='（'?'(':c==='）'?')':String.fromCharCode(c.charCodeAt(0)-65248)).replace(/./gu,c=>FIX[c]??c).replace(/[ \u3000\t]+/g,' ').trim();
 const NUM='(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)',val=s=>+s.replace(/,/g,'');
 function fromText(t){return t.split(/\r?\n|\t/).map((text,i)=>({x:0,y:i*20,w:100,h:16,page:0,W:100,text,plain:true,conf:1})).filter(o=>o.text.trim())}
-const KNOWN=/^(總價|售價|開價|建坪單價|單價|格局|加蓋格局|類型|型態|房屋類型|屋齡|樓層|所在樓層|總樓層|車位(?:坪數|面積|型態)?|謄本用途|騰本用途|使用分區|注意事項|地坪|土地(?:登記|坪數|面積)|建坪|總建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數|主建物(?:坪數)?|陽台|主\+附|附屬建物|雨遮|共[有同用](?:部[份分]|使用)|公設|公共設施|管理費|朝向|邊間|物件編號|坪數|房貸試算)[: ]*$/;
+const KNOWN=/^(總價|售價|開價|建坪單價|單價|格局|加蓋格局|類型|型態|房屋類型|屋齡|樓層|所在樓層|總樓層|車位(?:坪數|面積|型態)?|謄本用途|騰本用途|使用分區|注意事項|地坪|土地(?:登記|坪數|面積)|建坪|總建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數|主建物(?:坪數)?|陽台|主\+附|附屬建物|雨遮|共[有同用](?:部[份分]|使用)|公設|公共設施|管理費|朝向|邊間|物件編號|社區(?:名稱)?|建案(?:名稱)?|坪數|房貸試算)[: ]*$/;
 // 回傳各欄位的值，另有 src（每欄出自哪些文字框）、prices（畫面上所有可能的價格）、alts（同一欄讀到的不同數字）
 function parseListing(raw){
   let L=raw.map(o=>({...o,text:clean(o.text)})).sort((a,b)=>a.page-b.page||a.y-b.y||a.x-b.x);
@@ -34,6 +34,8 @@ function parseListing(raw){
   if(ad){const m=ad.match(RD);o.address=m?m[1]:ad}
   const T0=(src.address||[])[0]?.text||'';
   o.city=(T0.match(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區)/)||T0.replace(/^\S{2}[縣市]/,'').match(/([^\s縣市]{1,2}區)/)||any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區)(?=\S*[路街])/)||[])[1]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':null);
+  // 社區名稱：只認有「社區」「建案」標示的，標題多半是廣告詞
+  o.community=field('community',/^(?:社區|建案)(?:名稱)?(?![規管公總均大設戶平評有的])/,/^[: ]*([\u4e00-\u9fffA-Za-z0-9+＋.·\- ]{2,16})$/);if(o.community&&(/^[\d.\- ]+$|^無|查看|更多|管理|規劃|坪|萬|樓$|年$/.test(o.community)||KNOWN.test(o.community)))o.community=null;
   // 坪數
   o.total=n('total',/^(?:總?建坪|權狀(?:坪數)?|建物(?:面積|坪數|登記)|總坪數|登記坪數)(?!單價|由)/,area)??n('total',/建坪(?!單價|由)|權狀坪數/,new RegExp(NUM+' ?坪(?!數)'));
   o.main=n('main',/^主建物(?:坪數)?/,area);o.bal=n('bal',/^陽台/,area);o.aux=n('aux',/^(?:附屬建物|雨遮)/,area);o.mainAux=n('mainAux',/^主\+附/,area);

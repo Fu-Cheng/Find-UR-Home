@@ -2,19 +2,19 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>板橋合理房價估算</title>
 <meta name="description" content="放上房仲物件截圖，自動填表並估出板橋房子的合理總價。截圖只在自己的裝置上辨識。">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17607a">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&display=swap">
 <link rel="stylesheet" href="../avm/style.css"></head><body>
-<header><nav aria-label="網站"><a href="../">首頁</a></nav><h1>板橋合理房價估算</h1><p class="mut">放上信義物件的截圖，自動填好表格並估價。截圖只在你的裝置上辨識，不會上傳。估價模型用板橋 2023 年以來的實價登錄訓練。</p></header>
+<header><img src="../icon.svg" alt="" width="44" height="44"><div><p>Find UR Home</p><h1>板橋房價估算</h1></div><nav aria-label="網站"><a href="../">‹ 首頁</a></nav></header>
 <main>
 <div class="col">
-<section id="imp"><h2>放上信義物件，自動填好</h2>
-<label class="up" for="shot">選擇截圖<input id="shot" type="file" accept="image/*" multiple></label>
-<p class="mut">在信義的物件頁截 1 到 3 張，要拍到總價、地址、坪數、屋齡和樓層。加上「坪數細項」那一頁，可以幫你核對數字。讀完直接估價，有疑問的欄位會標紅。</p>
-<label for="txt">或貼上物件頁的文字</label><textarea id="txt" rows="3" placeholder="在物件頁全選、拷貝，貼到這裡"></textarea>
-<button id="read" type="button" class="go">讀取文字並填表</button>
+<section id="imp">
+<label class="up" for="shot">選擇信義物件截圖<input id="shot" type="file" accept="image/*" multiple></label>
+<p class="mut">1 到 3 張，拍到總價、地址、坪數、屋齡和樓層就會自動估價。只在你的裝置上辨識，不會上傳。</p>
+<div class="paste"><label for="txt">貼上物件頁的文字</label><textarea id="txt" rows="1" placeholder="或貼上物件頁的文字"></textarea><button id="read" type="button">估價</button></div>
 <div id="ist" role="status"></div><progress id="prog" max="1" value="0" hidden></progress></section>
 <section class="L"><h2>這間房子的條件</h2>
 <form id="f" autocomplete="off">
@@ -37,13 +37,14 @@
 <button id="reset" type="button" class="w">清空，輸入我的物件</button>
 </form><p class="mut" style="margin-top:12px" id="eg">目前填的是示範條件，開價是假設的。</p></section>
 </div><div class="col">
-<section id="out" aria-live="polite"><div id="chk"></div><div id="say">載入成交資料…</div><div id="res"></div></section>
+<section id="out" aria-live="polite"><svg class="roof" viewBox="0 0 360 122" aria-hidden="true"><path d="M166 34a22 22 0 0 1 28 0l161 76a7 7 0 0 1-3 12H8a7 7 0 0 1-3-12z"/><circle cx="180" cy="66" r="11"/><path class="str" d="M180 66C164 44 170 14 196 0"/></svg>
+<div class="tag"><div id="chk"></div><div id="who" class="who"></div><div id="say">載入成交資料…</div><div id="res"></div></div></section>
 <section id="ctx" aria-live="polite"></section>
 <section><h2>同社區的成交</h2><p class="mut">完工日期相同、門牌相連的算同一個社區。單價不含車位；「換算現在」是依同棟房價走勢調整。</p><ul id="same"></ul></section>
 <section><h2>附近社區、屋齡相近的成交</h2><p class="mut">600 公尺內、屋齡差 5 年以內的其他社區，依距離、坪數和成交時間挑選，同一個社區最多 2 筆。</p><ul id="comps"></ul></section>
-<section><h2>一半的估價誤差在 5.5% 以內</h2><p>用 2026 年 5 月以後的 471 筆成交盲測，模型訓練時沒看過這些成交。下面是各型態誤差的中位數。</p>
+<section class="how"><details><summary>一半的估價誤差在 5.5% 以內</summary><p>用 2026 年 5 月以後的 471 筆成交盲測，模型訓練時沒看過這些成交。下面是各型態誤差的中位數。</p>
 <div class="acc" id="acc"></div>
-<ul class="n"><li>區間目標是涵蓋 80% 的成交，盲測實際涵蓋 82%。</li><li>公寓誤差約 10%，屋況和頂樓加蓋的差別很大，實價登錄看不出來。</li><li>附近相似成交很少時，誤差中位數約 8%，畫面會提醒。</li><li>裝潢、座向、景觀、屋況和增建品質，實價登錄沒有，模型看不到。</li><li>這一戶一年內賣過，或是公寓最近兩年半內賣過，前次成交會占一半權重。用 134 戶測試，誤差中位數從 7.4% 降到 6.0%。</li><li>成交沒有把車位價分開登記的，用附近有登記的行情補算。</li><li>模型裡的距離仍用直線。改用實際路程重新訓練後，用同一批近期成交比較，準度沒有差別。</li></ul></section>
+<ul class="n"><li>區間目標是涵蓋 80% 的成交，盲測實際涵蓋 82%。</li><li>公寓誤差約 10%，屋況和頂樓加蓋的差別很大，實價登錄看不出來。</li><li>附近相似成交很少時，誤差中位數約 8%，畫面會提醒。</li><li>裝潢、座向、景觀、屋況和增建品質，實價登錄沒有，模型看不到。</li><li>這一戶一年內賣過，或是公寓最近兩年半內賣過，前次成交會占一半權重。用 134 戶測試，誤差中位數從 7.4% 降到 6.0%。</li><li>成交沒有把車位價分開登記的，用附近有登記的行情補算。</li><li>模型裡的距離仍用直線。改用實際路程重新訓練後，用同一批近期成交比較，準度沒有差別。</li></ul></details></section>
 </div>
 </main>
 <footer class="mut">資料：內政部實價登錄，2026 年第 3 季及最新一期（8 月以後的成交還很少）；門牌、學校、嫌惡設施位置與路網：Overture Maps（含 OpenStreetMap 資料）；學區：新北市政府 115 學年度公告、使用執照與營造廠等級：新北市政府資料開放平臺。估價供議價參考，不是正式鑑價。已排除親友、員工等特殊交易。文字辨識：PaddleOCR PP-OCRv5（Apache-2.0）。</footer>
