@@ -33,7 +33,7 @@ function parseListing(raw){
   if(!ad)ad=field('address',/地址|位置/,RD)||(any(new RegExp('^'+RD.source),'address')||[])[1]||null;
   if(ad){const m=ad.match(RD);o.address=m?m[1]:ad}
   const T0=(src.address||[])[0]?.text||'';
-  o.city=(T0.match(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區)/)||T0.replace(/^\S{2}[縣市]/,'').match(/([^\s縣市]{1,2}區)/)||any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區)(?=\S*[路街])/)||[])[1]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':null);
+  o.city=(T0.match(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區)/)||T0.replace(/^\S{2}[縣市]/,'').match(/([^\s縣市]{1,2}區)/)||any(/(竹北市|竹東鎮|湖口鄉|新豐鄉|板橋區|萬華區)(?=\S*[路街])/)||[])[1]||(L.some(p=>/竹北/.test(p.text))?'竹北市':L.some(p=>/板橋/.test(p.text))?'板橋區':L.some(p=>/萬華/.test(p.text))?'萬華區':null);
   // 社區名稱：只認有「社區」「建案」標示的，標題多半是廣告詞
   o.community=field('community',/^(?:社區|建案)(?:名稱)?(?![規管公總均大設戶平評有的])/,/^[: ]*([\u4e00-\u9fffA-Za-z0-9+＋.·\- ]{2,16})$/);if(o.community&&(/^[\d.\- ]+$|^無|查看|更多|管理|規劃|坪|萬|樓$|年$/.test(o.community)||KNOWN.test(o.community)))o.community=null;
   // 坪數

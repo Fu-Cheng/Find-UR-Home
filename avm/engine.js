@@ -1,8 +1,8 @@
-// 估價引擎（竹北、板橋共用）：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
+// 估價引擎（竹北、板橋、萬華共用）：查門牌、找相近成交、跑 LightGBM 樹。頁面和測試共用。
 const HAN='零一二三四五六七八九';
 const han=n=>{n=+n;const t=Math.floor(n/10),o=n%10;return (t<2?'':HAN[t])+(t?'十':'')+(o||!t?HAN[o]:'')};
 function normAddr(a){
-  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^((新竹縣|新北市)?(竹北市|板橋區))*/,'');
+  a=a.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/臺/g,'台').replace(/\s/g,'').replace(/^((新竹縣|新北市|台北市)?(竹北市|板橋區|萬華區))*/,'');
   a=a.replace(/(\d+)[-－](\d+)號/g,'$1之$2號').replace(/^[^路街道段巷弄]{1,3}里(\d+鄰)?/,'').replace(/\d+鄰/,'');
   return a.replace(/(\d+)段/g,(m,n)=>han(n)+'段').replace(/(\d+)(?=[路街])/g,(m,n)=>han(n));
 }
@@ -114,7 +114,7 @@ function makeEngine({cfg,deals,trees,addr}){
   }
   const REACH={substation:.3,tower:.15,line:.15,waste:.3,gas:.1,funeral:.2,temple:.1,night:.1,industry:.1};
   function nuisance(x,y){const G={};for(const [c,n,a,b] of ex?.nuis||[]){const k=dist(x,y,a,b);if(k<=REACH[c]&&!(G[c]?.km<=k))G[c]={c,n,km:k,m:(G[c]?.m||0)+1};else if(G[c]&&k<=REACH[c])G[c].m++}return Object.values(G).sort((a,b)=>a.km-b.km);}
-  function zone(l){const s=ex?.s[l.street];if(!s||l.i==null)return null;let i=l.i,k=-1;for(let j=0;j<s.length;j+=2){if(i<s[j]){k=s[j+1];break}i-=s[j]}return k<0?null:{li:ex.li[k],el:ex.zone[k][0],jh:ex.zone[k][1]};}
+  function zone(l){const s=ex?.s[l.street];if(!s||l.i==null)return null;let i=l.i,k=-1;for(let j=0;j<s.length;j+=2){if(i<s[j]){k=s[j+1];break}i-=s[j]}return k<0?null:{li:ex.li[k],el:ex.zone?.[k][0],jh:ex.zone?.[k][1]};}
   function builder(l,q){ // 使用執照：先看同門牌，再看緊鄰、同樓高、同年份的一張
     if(!ex?.bld)return null;const y=cfg.year-(q.age??-99);let b=null;
     for(const r of ex.bld){const k=dist(l.x,l.y,r[1],r[2]),eq=r[0]===l.street+l.no+'號',dy=Math.abs(r[4]-y);if(!(dy<=1.6)||r[3]!==q.tf||!(eq||k<.045))continue;const s=(eq?0:1)+k*10+dy*.2;if(!b||s<b.s)b={s,eq,r};}

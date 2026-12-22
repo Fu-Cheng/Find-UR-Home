@@ -5,13 +5,13 @@ const top=Math.max(...A.acc.map(a=>a[1]));$('acc').innerHTML=A.acc.map(([n,v,c])
 const KIND=['大樓','華廈','公寓','透天'];
 function fail(m){seenNow=null;$('say').textContent=m;$('who').textContent='';$('res').innerHTML='';$('ctx').innerHTML='';$('same').innerHTML='';$('comps').innerHTML='';$('dock').hidden=true}
 // 地址寫的是哪一區：town 是支援的區，bad 是還不能估的地方，rest 是去掉「竹北」「板橋」簡稱後的地址
-const TOWNS=[A.town,...Object.keys(A.others)],only=x=>`這間在${x}，目前只能估${TOWNS.join('和')}。`;
+const TOWNS=[A.town,...Object.keys(A.others)],only=x=>`這間在${x}，目前只能估${TOWNS.join('、')}。`;
 function place(text){
   const t=text.replace(/臺/g,'台').replace(/\s/g,'').replace(/^(台灣(省)?)?\d{0,6}/,''),c=(t.match(/^([台新桃高基嘉苗彰南雲屏宜花澎金連][^路街道段\d][縣市])/)||[])[1]||'',r=t.slice(c.length);
-  const w=(r.match(/^([^路街道段巷弄號\d]{1,3}?[區鄉鎮市])(?=.)/)||[])[1]||'',full=TOWNS.includes(w)&&(!c||/新北市|新竹縣/.test(c));
+  const w=(r.match(/^([^路街道段巷弄號\d]{1,3}?[區鄉鎮市])(?=.)/)||[])[1]||'',full=TOWNS.includes(w)&&(!c||/新北市|新竹縣|台北市/.test(c));
   if(full)return {town:w,rest:text};
   const l=!c&&E?.locate(t);if(l&&!l.missing)return {rest:text};
-  if(w||(c&&!/新北市|新竹縣/.test(c)))return {bad:c+w,rest:text};
+  if(w||(c&&!/新北市|新竹縣|台北市/.test(c)))return {bad:c+w,rest:text};
   const s=TOWNS.find(n=>r.startsWith(n.slice(0,-1))&&r.length>n.length-1);
   return s?{town:s,rest:r.slice(s.length-1)}:{rest:r}}
 function go(town,q){try{localStorage.setItem('avm-handoff',JSON.stringify({...q,city:town}));location.href=A.others[town];return true}catch{note(`這間在${town}，請回首頁選${town}再估一次。`,1);return false}}
@@ -93,7 +93,7 @@ const row=(h,b)=>`<div class="r"><h3>${h}</h3>${b}</div>`,li=a=>`<ul class="n">$
 function school(z,n){const f=a=>a.map(([s,c])=>esc(s)+(c?`（${esc(c)}）`:'')).join('、'),b=z.filter(e=>!e[2]),s=z.filter(e=>e[2]);
   return `<b>${n}</b>：${b.length?f(b):''}${b.length&&s.length?'；':''}${s.length?`共同或自由學區 ${f(s)}`:''}`}
 const pct=v=>Math.abs(v)<3?'和附近同齡房屋差不多':`比附近同齡房屋${v>0?'高':'低'}約 ${Math.abs(v)}%`;
-const stat=(s,w)=>s&&s[0]?`新北市執照資料裡有 ${s[0]} 件${w}、共 ${nf(s[1])} 戶（${s[2]}–${s[3]} 年）${s.length>4?`；在板橋有 ${s[4]} 棟可比，成交單價${pct(s[6])}`:''}。`:'';
+const GOV=A.gov||'新北市',stat=(s,w)=>s&&s[0]?`${GOV}執照資料裡有 ${s[0]} 件${w}、共 ${nf(s[1])} 戶（${s[2]}–${s[3]} 年）${s.length>4?`；在${A.name}有 ${s[4]} 棟可比，成交單價${pct(s[6])}`:''}。`:'';
 let cname='',typed=null,shotName=''; // 社區名稱：自己填的 → 截圖上的 → 門牌對到的 → 預售登錄對到的
 function naming(L,q){if(typed!=null)return typed;if(shotName)return shotName;if(q.far&&!q.pre)return '';
   if(q.pre){const S=E.presales(L.x,L.y,q).filter(g=>g.me),u=S.filter(g=>g.unit.length),g=u.length===1?u[0]:S.length===1?S[0]:null;return g?g.name:''}
@@ -109,15 +109,15 @@ function context(L,q,door,one){
   if(!E.ready.extra){$('ctx').innerHTML='<h2>環境、學區和建商</h2><p class="mut">載入中…</p>';return}
   let h='<h2>環境、學區和建商</h2>';if(q.far)h+='<p class="mut">還不知道是哪一棟，以下用路段中間的位置查，僅供參考。</p>';
   const z=E.zone(L),N=E.nuisance(L.x,L.y),b=q.far||q.pre?null:E.builder(L,q);
-  h+=row('學區（115 學年度）',z?`<p>${esc(z.li)}</p>${li([school(z.el,'國小'),school(z.jh,'國中')])}<p class="mut">括號是限定的鄰，沒寫就是全里。鄰別請看戶籍或問里辦公處。額滿學校可能改分發，最後以學校公告為準。</p>`:'<p>查不到這個門牌的里別。</p>');
+  h+=row('學區（115 學年度）',z&&!z.el?`<p>${esc(z.li)}。學區還沒放進來，請先用里名到學校或教育局網站查。</p>`:z?`<p>${esc(z.li)}</p>${li([school(z.el,'國小'),school(z.jh,'國中')])}<p class="mut">括號是限定的鄰，沒寫就是全里。鄰別請看戶籍或問里辦公處。額滿學校可能改分發，最後以學校公告為準。</p>`:'<p>查不到這個門牌的里別。</p>');
   h+=row('嫌惡設施',(N.length?li(N.map(g=>`<b>${NUI[g.c]}</b>：${g.n&&g.n!==NUI[g.c]?esc(g.n)+'，':''}直線約 ${Math.max(10,Math.round(g.km*100)*10)} 公尺${g.m>1&&!['line','industry'].includes(g.c)?`，附近共 ${g.m} 處`:''}`)):'<p>開放地圖上，附近沒有列到的嫌惡設施。</p>'));
   h+=row('凶宅和同社區意外',incident(L,q,one));
   if(q.pre)h+=row('建商和營造廠','<p>預售屋還沒有使用執照，查不到。請看建案的建造執照，上面有起造人和承造人。</p>');
   else if(A.builder){h+=row('建商和營造廠',b?`${b.exact?'':`<p class="mut">依位置、樓高和年份對到 ${esc(b.addr)} 的使用執照，很可能是同一案。</p>`}${li([
     `<b>建商</b>：${b.dev?b.trust?`執照登記在${esc(b.dev)}名下，這是信託或融資的登記人，查不到實際建商。`:`${esc(b.dev)}。${stat(b.devS,'使用執照')}`:'執照登記為個人或沒有資料。'}`,
     `<b>營造廠</b>：${b.con?esc(b.con)+'。':'沒有資料。'}${b.con?b.grade?`<b class="gr">${b.grade}等</b>${b.gy?`（民國 ${b.gy} 年紀錄）`:''} `:'等級查不到。':''}${stat(b.conS,'使用執照')}`,
-    ...(b.pr!=null?[`<b>這棟的市場評價</b>：${b.pn} 筆成交，單價${pct(b.pr)}。`]:[])])}`:'<p>新北市公開的使用執照裡沒有對到這一棟。資料只有部分建案，較早的房子常常沒有。</p>')}
-  else h+=row('建商和營造廠','<p>新竹縣的建照資料目前連不上，還不能自動帶入。請向仲介要使用執照影本，上面的起造人通常是建商，承造人是營造廠。</p>');
+    ...(b.pr!=null?[`<b>這棟的市場評價</b>：${b.pn} 筆成交，單價${pct(b.pr)}。`]:[])])}`:`<p>${GOV}公開的使用執照裡沒有對到這一棟。${A.bldnote||'資料只有部分建案，較早的房子常常沒有。'}</p>`)}
+  else h+=row('建商和營造廠',`<p>${A.nobld||'新竹縣的建照資料目前連不上，還不能自動帶入。'}請向仲介要使用執照影本，上面的起造人通常是建商，承造人是營造廠。</p>`);
   h+='<p class="mut">甲、乙、丙等是營造廠的法定登記等級，看資本額、年資和承攬業績，不是施工品質的分數。建商沒有官方等級，所以用它蓋過的房子賣得比附近高或低來看。營造廠現在的等級可在 <a href="https://cloudbm.cpami.gov.tw/CPTL/" target="_blank" rel="noopener">國土管理署</a> 查。</p>';
   $('ctx').innerHTML=h}
 let seen=false;const dock=()=>{$('dock').hidden=seen||!$('dk').textContent||!$('res').innerHTML};
@@ -219,7 +219,7 @@ $('txt').addEventListener('paste',()=>setTimeout(()=>$('read').click()));$('read
 let seenNow=null,track=false,cur=null,tm=0;
 const later=()=>{clearTimeout(tm);tm=setTimeout(keep,700)};
 function keep(){
-  const n=seenNow;if(!n||!track)return;const area=location.pathname.includes('/zhubei')?'zhubei':'banqiao',addr=n.L.street+(n.L.no&&!n.far?n.L.no+'號':''),id=[area,addr,n.fl??'',n.area].join('|'),r1=v=>Math.round(v*10)/10;
+  const n=seenNow;if(!n||!track)return;const area=location.pathname.match(/\/(zhubei|wanhua)(?=\/|$)/)?.[1]||'banqiao',addr=n.L.street+(n.L.no&&!n.far?n.L.no+'號':''),id=[area,addr,n.fl??'',n.area].join('|'),r1=v=>Math.round(v*10)/10;
   const h={id,area,lat:+n.L.y.toFixed(6),lng:+n.L.x.toFixed(6),approx:!n.sure||n.L.exact===false,addr,name:n.name||'',floor:n.fl?`${n.fl}/${n.tf}`:'',ping:n.area,price:n.ask??null,est:Math.round(n.mid),lo:Math.round(n.lo),hi:Math.round(n.hi),unit:r1(n.um),t:new Date().toISOString(),url:''};
   try{let H=JSON.parse(localStorage.getItem(HOMES)||'[]');if(!Array.isArray(H))H=[];if(cur&&cur!==id)H=H.filter(x=>x.id!==cur);const i=H.findIndex(x=>x.id===id);if(i<0)H.push(h);else H[i]=h;
     while(H.length>200)H.splice(H.reduce((m,x,k)=>x.t<H[m].t?k:m,0),1);localStorage.setItem(HOMES,JSON.stringify(H));cur=id;dispatchEvent(new Event('fuh-homes'))}catch(x){console.error(x)}}
