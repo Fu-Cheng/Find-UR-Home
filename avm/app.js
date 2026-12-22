@@ -243,7 +243,7 @@ $('txt').addEventListener('paste',()=>setTimeout(()=>$('read').click()));$('read
 // 這一區看過的房子排成一排，左右滑切換。紀錄存在自己的瀏覽器（fuh.homes.v1，和地圖共用），不會上傳
 const HOMES='fuh.homes.v1',AR=location.pathname.match(/\/(zhubei|wanhua|daan|shilin|zhongzheng|zhongshan)(?=\/|$)/)?.[1]||'banqiao';
 let seenNow=null,track=false,cur=null,at=null,tm=0,pend=null,draft=null; // cur：表格裡這間的紀錄，at：畫面上那一張，draft：滑走時還沒存的表格
-const readH=()=>{try{const a=JSON.parse(localStorage.getItem(HOMES)||'[]');return Array.isArray(a)?a.filter(h=>h&&typeof h.id==='string'):[]}catch{return []}};
+const readH=()=>{let r=null;try{r=localStorage.getItem(HOMES);const a=JSON.parse(r||'[]');return Array.isArray(a)?a.filter(h=>h&&typeof h.id==='string'):[]}catch{if(r)try{localStorage.setItem(HOMES+'.bad',r)}catch{}return []}}; // 讀不懂時先留一份原文，才不會被蓋掉
 const writeH=H=>{while(H.length>200){const bare=H.filter(h=>!h.vote&&!h.note),P=bare.length?bare:H;H.splice(H.indexOf(P.reduce((m,h)=>h.t<m.t?h:m)),1)} // 滿了先刪沒評價、沒註解的
   try{localStorage.setItem(HOMES,JSON.stringify(H))}catch(x){console.error(x);toast('手機空間不足，剛剛的修改沒有存到。');return false}dispatchEvent(new Event('fuh-homes'));return true};
 const newest=H=>H.filter(h=>h.area===AR).sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:0),homeAddr=n=>n.L.street+(n.L.no&&!n.far?n.L.no+'號':''),homeId=n=>[AR,homeAddr(n),n.fl??'',n.area].join('|');
@@ -277,7 +277,8 @@ const out=$('out'),roofEl=out.querySelector('.roof'),live=document.createElement
 more.id='more';holder.hidden=true;deck.id='deck';bar0.className='where';bk.className='bk';tst.id='toast';tst.hidden=true;tst.setAttribute('role','status');
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');live.append($('chk'),$('who'),$('say'),$('res'));holder.append(live,more);
 bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button>';
-bk.innerHTML='<button type="button">匯出備份</button><label>匯入備份<input type="file" accept=".json,application/json,text/plain"></label>';
+bk.innerHTML='<button type="button">匯出備份</button><label>匯入備份<input type="file" accept=".json,application/json,text/plain"></label><button type="button">帶到別的瀏覽器</button><p></p>';
+const INAPP=/iPhone|iPad|Android/.test(navigator.userAgent)&&(/; wv\)/.test(navigator.userAgent)||/iPhone|iPad/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent))&&!navigator.standalone;
 out.replaceChildren(bar0,deck,bk,holder);document.body.append(tst);
 const slides=new Map();let order=[];
 function slide(id){
@@ -311,7 +312,7 @@ function render(){
     else{s.top.innerHTML=brief(h);s.bot.innerHTML=h.form?'':'<p class="mut">這間是之前估的，再放一次截圖，就能看完整分析。</p>'}
     s.el.setAttribute('aria-label',h?h.name||h.addr:'目前這間');s.el.inert=id!==at;dress(id,h)}
   order=ids;const n=ids.indexOf(at),k=H.findIndex(h=>h.id===at);deck.classList.toggle('one',ids.length<2);bar0.hidden=ids.length<2;bar0.children[1].textContent=k<0?`共 ${H.length} 間`:`${k+1} / ${H.length}`;bar0.children[2].disabled=n<=0;bar0.children[3].disabled=n>=ids.length-1;
-  document.body.classList.toggle('away',!H0||at!==(cur??null));bk.firstChild.hidden=!readH().length;dock();const x=spot(at);if(Math.abs(deck.scrollLeft-x)>1)deck.scrollTo({left:x,behavior:'instant'})}
+  document.body.classList.toggle('away',!H0||at!==(cur??null));const all=readH().length;bk.firstChild.hidden=bk.children[2].hidden=!all;bk.lastChild.textContent=INAPP&&all?'這是 App 裡的瀏覽器，關掉後紀錄可能不會留著。按「帶到別的瀏覽器」，再到 Safari 貼上打開。':all&&!H.length?`這一區還沒有紀錄，其他區有 ${all} 間。`:'';dock();const x=spot(at);if(Math.abs(deck.scrollLeft-x)>1)deck.scrollTo({left:x,behavior:'instant'})}
 const spot=id=>{const e=slides.get(id)?.el;return e?Math.max(0,Math.min(deck.scrollWidth-deck.clientWidth,e.offsetLeft-deck.offsetLeft-(deck.clientWidth-e.offsetWidth)/2)):0};
 let st=0;deck.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const x=deck.scrollLeft,id=order.reduce((m,i)=>Math.abs(spot(i)-x)<Math.abs(spot(m)-x)?i:m,order[0]);if(id===at||Math.abs(spot(id)-x)>4)return;show(id);if(out.getBoundingClientRect().bottom<160)out.scrollIntoView({block:'start'})},110)},{passive:true});
 const step=d=>{const id=order[order.indexOf(at)+d];if(id!==undefined)deck.scrollTo({left:spot(id),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
@@ -337,10 +338,20 @@ function safeHome(h){ // 匯入的檔案只收認得的欄位
   return {id:s(h.id),area:h.area,lat:+h.lat,lng:+h.lng,approx:!!h.approx,addr:s(h.addr),name:s(h.name),floor:s(h.floor),ping:d(h.ping),price:d(h.price),est:+h.est,lo:+h.lo,hi:+h.hi,unit:d(h.unit),t:iso(h.t)||new Date().toISOString(),url:/^https:\/\//.test(h.url)?s(h.url,500):'',vote:[1,-1].includes(h.vote)?h.vote:0,note:s(h.note,5000),mt:iso(h.mt),...(f&&f.addr!=null?{form:f}:{})}}
 bk.querySelector('input').onchange=async e=>{const file=e.target.files[0];if(!file)return;let L;
   try{const j=JSON.parse(await file.text());L=(Array.isArray(j)?j:j.homes).map(safeHome).filter(Boolean)}catch{L=[]}finally{e.target.value=''}
-  if(!L.length)return toast('這個檔案不是這裡匯出的備份。');flush();
+  if(!L.length)return toast('這個檔案不是這裡匯出的備份。');bring(L)};
+// 搬家連結：紀錄壓縮後放在網址 # 後面，這一段瀏覽器不會送到網站
+const zip=async(d,T,k)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new T(k))).arrayBuffer());
+bk.children[2].onclick=async()=>{flush();
+  const make=async()=>{const z=await zip(JSON.stringify(readH()),CompressionStream,'deflate-raw');let b='';for(const c of z)b+=String.fromCharCode(c);return `${location.origin}${location.pathname}#bring=${btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}`};
+  try{const link=make();if(window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/plain':link.then(t=>new Blob([t],{type:'text/plain'}))})]);else await navigator.clipboard.writeText(await link);toast('連結已複製。到你平常用的瀏覽器貼上打開，紀錄和註解就會過去。')}
+  catch(x){console.error(x);toast('這裡不能複製連結，請改用「匯出備份」。')}};
+async function brought(){const m=location.hash.match(/^#bring=([\w-]+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+  let L=[];try{const z=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));L=JSON.parse(new TextDecoder().decode(await zip(z,DecompressionStream,'deflate-raw'))).map(safeHome).filter(Boolean)}catch(x){console.error(x)}
+  L.length?bring(L):toast('這個連結不完整，請回原本的瀏覽器重新複製。')}
+function bring(L){flush();
   const H=readH();let add=0,up=0;for(const n of L){const i=H.findIndex(h=>h.id===n.id);if(i<0){H.push(n);add++;continue}
     const o=H[i],M=(n.mt||'')>(o.mt||'')?n:o,B=n.t>o.t?n:o,r={...o,...B,form:B.form||o.form||n.form,vote:M.vote||0,note:M.note||'',mt:M.mt||''};if(B===n||M===n)up++;H[i]=r}
-  if(!writeH(H))return;if(cur==null&&!track&&!draft){const f=newest(readH())[0];if(f){at=f.id;load(can(f)?f.form:BLANK(),can(f)?f.id:null)}}render();toast(add||up?`已匯入：新增 ${add} 間，更新 ${up} 間。`:'備份裡的房子這裡都有了。')};
+  if(!writeH(H))return;if(cur==null&&!track&&!draft){const f=newest(readH())[0];if(f){at=f.id;load(can(f)?f.form:BLANK(),can(f)?f.id:null)}}render();toast(add||up?`已匯入：新增 ${add} 間，更新 ${up} 間。`:'備份裡的房子這裡都有了。')}
 $('f').addEventListener('change',e=>{if(e.target.id==='addr'&&pend){ // 只有路名補上門牌算同一間，其他算新的一間
     const h=readH().find(x=>x.id===pend),a=h?.form&&E?.locate(h.form.addr),b=E?.locate($('addr').value.trim());if(a&&b&&a.no==null&&a.street===b.street){cur=pend;if(at==null)at=cur;render()}pend=null}
   track=true;later()});
@@ -357,7 +368,7 @@ function start(){ // 網址指定的那一間 → 上次停在的那間 → 這�
   const h=H.find(x=>x.id===id);if(h&&can(h))return load(h.form,at=h.id);
   if(s?.cur&&!H.some(x=>x.id===s.cur)||!s&&own.length){if(own.length)return load(own[0].form,at=own[0].id);s=BLANK()}
   if(s){put(s);$('eg').hidden=true;cur=s.cur??null;try{track=localStorage.getItem(HOMES)==null}catch{}}at=h?h.id:cur;calc()}
-start();render();addEventListener('hashchange',()=>{const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){render();show(id);out.scrollIntoView()}});
+start();render();brought();if(readH().length)navigator.storage?.persist?.().catch(()=>{});addEventListener('hashchange',()=>{brought();const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){render();show(id);out.scrollIntoView()}});
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';again();changed();render()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
   const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x));more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
