@@ -98,3 +98,5 @@ body.touch #stick{display:block}
   .leaflet-control-zoom{display:none}
   .leaflet-bottom.leaflet-right{bottom:150px}
 }
+
+.lists h3 small{font-weight:600;color:var(--mute);margin-left:4px}

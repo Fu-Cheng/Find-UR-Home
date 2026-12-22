@@ -149,7 +149,7 @@ let meM=null,ring=null;
 function placeMe(ll){
   S.me=L.latLng(ll);
   if(!meM){meM=L.marker(S.me,{icon:L.divIcon({className:'',html:'<div class="me"><div class="h"></div><div class="p">🚶</div></div>',iconSize:[40,40]}),zIndexOffset:1000,interactive:false,keyboard:false}).addTo(map);
-    ring=L.circle(S.me,{radius:S.R,color:'#ff5a1f',weight:2,fillColor:'#ff5a1f',fillOpacity:.06,dashArray:'6 6',interactive:false}).addTo(map)}
+    ring=L.circle(S.me,{radius:S.R,color:'#c92a2a',weight:1.5,opacity:.6,fillColor:'#c92a2a',fillOpacity:.04,dashArray:'4 6',interactive:false}).addTo(map)}
   meM.setLatLng(S.me);ring.setLatLng(S.me);ring.setRadius(S.R);
   const h=meM.getElement()&&meM.getElement().querySelector('.h');if(h)h.style.transform=`rotate(${S.head}deg)`;
 }
@@ -174,7 +174,7 @@ addEventListener('blur',()=>{S.keys.clear();S.run=false});
 // tap the map to walk there
 map.on('click',e=>{if(!S.me)return;if(innerWidth<=760&&!sheet.classList.contains('peek')){peek(true);return}S.target=e.latlng;S.follow=true});
 map.on('dragstart',()=>{S.follow=false});
-map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];pd.textContent='距離你 '+fmt(itemD(it))}
+map.on('popupopen',e=>{const el=e.popup.getElement();const pd=el.querySelector('.pd');if(pd&&S.me){const it=D.items[+pd.dataset.i];const s=itemD(it);pd.textContent=CAT[it.c].g&&WK.ok&&wFrom?(()=>{const w=dist(wFrom,S.me)<5?walkD(it):Infinity;return '走路 '+(w<Infinity?fmt(w):'超過範圍')+'・直線 '+fmt(s)})():'直線距離 '+fmt(s)}
   const b=el.querySelector('.walk');if(b)b.onclick=()=>{const it=D.items[+b.dataset.i];S.target=L.latLng(it.lat,it.lng);S.follow=true;map.closePopup()}});
 
 let lastT=performance.now();
@@ -191,6 +191,48 @@ let lastT=performance.now();
 function step(dx,dy){const n=L.latLng(S.me.lat+dy/M_LAT,S.me.lng+dx/(Math.cos(S.me.lat*Math.PI/180)*111320));
   if(!inBanqiao(n))return false;S.head=Math.atan2(dx,dy)*180/Math.PI;placeMe(n);if(!S.follow&&(dx||dy))S.follow=true;return true}
 
+
+// ---------- walking distance along streets (data/walk.json: Banqiao's walkable roads, no expressways) ----------
+const WK={ok:false};
+fetch('data/walk.json').then(r=>r.json()).then(w=>{
+  const n=w.n.length/2,X=new Float64Array(n),Y=new Float64Array(n);
+  for(let i=0;i<n;i++){X[i]=121.4+w.n[2*i]/1e6;Y[i]=24.9+w.n[2*i+1]/1e6}
+  const deg=new Int32Array(n+1);for(let i=0;i<w.e.length;i+=3){deg[w.e[i]+1]++;deg[w.e[i+1]+1]++}
+  for(let i=0;i<n;i++)deg[i+1]+=deg[i];
+  const to=new Int32Array(deg[n]),len=new Float64Array(deg[n]),fill=deg.slice(0,n);
+  for(let i=0;i<w.e.length;i+=3){const a=w.e[i],b=w.e[i+1],l=w.e[i+2];to[fill[a]]=b;len[fill[a]++]=l;to[fill[b]]=a;len[fill[b]++]=l}
+  const G=new Map();for(let i=0;i<n;i++){const k=Math.floor(X[i]/.001)+','+Math.floor(Y[i]/.001);if(!G.has(k))G.set(k,[]);G.get(k).push(i)}
+  Object.assign(WK,{ok:true,n,X,Y,off:deg,to,len,G,dist:new Float64Array(n)});
+  if(S.me)update(true);
+}).catch(()=>{});
+function nearNodes(lat,lng,k,maxD){ // up to k nearest street nodes within maxD metres: [[node,metres],...]
+  const gx=Math.floor(lng/.001),gy=Math.floor(lat/.001),c=Math.cos(lat*Math.PI/180),out=[];
+  for(let r=0;r<=3;r++){for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;
+      for(const q of WK.G.get((gx+i)+','+(gy+j))||[]){const d=Math.hypot((WK.X[q]-lng)*c*111320,(WK.Y[q]-lat)*M_LAT);if(d<=maxD)out.push([q,d])}}
+    if(out.length>=k&&r>=1)break}
+  return out.sort((a,b)=>a[1]-b[1]).slice(0,k)}
+function snaps(it){ // where you'd step off the street to reach this place
+  if(it.sn)return it.sn;let s=[];
+  if(it.area){const seen=new Set();for(const P of polysOf(it.g))for(const R of P)for(let i=0;i<R.length;i+=Math.max(1,Math.floor(R.length/40)))for(const [q,d] of nearNodes(R[i][1],R[i][0],1,80))if(!seen.has(q)){seen.add(q);s.push([q,d])}}
+  else s=nearNodes(it.lat,it.lng,3,120);
+  return it.sn=s}
+let wFrom=null;
+function walkRun(max){ // Dijkstra from where you stand, up to max metres
+  const D=WK.dist;D.fill(Infinity);const H=[];const push=(d,q)=>{H.push([d,q]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+  const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
+  for(const [q,d] of nearNodes(S.me.lat,S.me.lng,3,150))if(d<D[q]){D[q]=d;push(d,q)}
+  while(H.length){const [d,u]=pop();if(d>D[u]||d>max)continue;for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e],nd=d+WK.len[e];if(nd<D[v]&&nd<=max){D[v]=nd;push(nd,v)}}}
+  wFrom=S.me;drawReach(max)}
+function walkD(it){if(it.area&&polyD(S.me,it.g)===0)return 0;let b=Infinity;for(const [q,d] of snaps(it))b=Math.min(b,WK.dist[q]+d);return b}
+// the streets you can reach on foot within the range
+let reach=null;const reachR=L.canvas({padding:.2});
+function drawReach(max){const segs=[],D=WK.dist;
+  for(let u=0;u<WK.n;u++){if(D[u]>max)continue;for(let e=WK.off[u];e<WK.off[u+1];e++){const v=WK.to[e];if(v<u&&D[v]<=max)continue;
+      if(D[v]<=max)segs.push([[WK.Y[u],WK.X[u]],[WK.Y[v],WK.X[v]]]);
+      else{const t=Math.max(0,Math.min(1,(max-D[u])/WK.len[e]));segs.push([[WK.Y[u],WK.X[u]],[WK.Y[u]+(WK.Y[v]-WK.Y[u])*t,WK.X[u]+(WK.X[v]-WK.X[u])*t]])}}}
+  if(reach)map.removeLayer(reach);
+  reach=L.polyline(segs,{renderer:reachR,color:'#ff5a1f',weight:4,opacity:.75,lineCap:'round',interactive:false}).addTo(map)}
+
 // ---------- what's near ----------
 function itemD(it){if(it.line)return Math.min(...linesOf(it.g).map(c=>lineD(S.me,c)));if(it.area)return polyD(S.me,it.g);return dist(S.me,it)}
 const fmt=d=>d<1?'在範圍內':d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
@@ -201,9 +243,12 @@ function road(ll){if(!D.roads)return'';const gx=Math.floor(ll.lng/.002),gy=Math.
 let upT=0;
 function update(force){if(!S.me||!D.items.length)return;const now=performance.now();if(!force&&now-upT<200)return;upT=now;S.last=S.me;save();
   const R=S.R,near={1:[],0:[]},seen=new Set();
+  if(WK.ok)walkRun(R);
   for(const it of D.items){if(!it.list||!S.on[it.c])continue;
     if(!it.area&&!it.line&&Math.abs(it.lat-S.me.lat)*M_LAT>R+50)continue;
-    const d=itemD(it);if(d>R)continue;const key=it.c+'|'+it.n;if(seen.has(key))continue;seen.add(key);near[CAT[it.c].g].push([d,it])}
+    let d=itemD(it);if(d>R)continue;const g=CAT[it.c].g;
+    if(g&&WK.ok){d=walkD(it);if(d>R)continue}
+    const key=it.c+'|'+it.n;if(seen.has(key))continue;seen.add(key);near[g].push([d,it])}
   for(const g of [1,0])near[g].sort((a,b)=>a[0]-b[0]);
   $('#nGood').textContent=near[1].length;$('#nBad').textContent=near[0].length;
   const li=arr=>arr.length?arr.slice(0,40).map(([d,it])=>`<li data-i="${it.i}"><span class="d" style="background:${CAT[it.c].c}">${CAT[it.c].e}</span><span class="t">${esc(it.n)}<small>${esc(it.sub&&it.sub!==it.n&&!/^[BY]/.test(it.sub)?it.sub:CAT[it.c].n)}</small></span><span class="m">${fmt(d)}</span></li>`).join('')+(arr.length>40?`<li class="more">還有 ${arr.length-40} 個</li>`:''):'<li class="none">範圍內沒有</li>';
@@ -255,5 +300,5 @@ $('#pick').onclick=e=>{if(e.target.id==='pick'&&S.me)$('#pick').hidden=true};
 let saved=null;try{saved=JSON.parse(localStorage.getItem('fuhMe'))}catch(e){}
 if(saved&&saved.length===2){placeMe(saved);map.setView(S.me,17,{animate:false});$('#where span').textContent='換站'}else{$('#pick').hidden=false}
 $('#stations').addEventListener('click',()=>{$('#where span').textContent='換站'});
-window.FUH={map,S,D,goTo,update};
+window.FUH={map,S,D,WK,goTo,update};
 })();
