@@ -199,7 +199,7 @@ async function review(o){ // 讀完直接填表、估價
   const R=judge(o,v),ps=o.prices.filter(p=>p.kind!=='車位價');
   if(R.price.s==='read'&&ps.length>1)R.price={s:'ask',m:'截圖上有好幾個價格，不對的話點選開價'};
   const flags=F.filter(([k])=>/ask|miss/.test(R[k].s)&&!(k==='floor'&&+v.type===3)).map(([k])=>({k,m:R[k].m,pic:crop(o.src[k==='pkCount'||k==='pkType'?'parking':k])?.toDataURL('image/jpeg',.85)||'',opts:k==='price'?ps.filter(p=>p.v!==+v.price).slice(0,3).map(p=>[p.v,p.kind]):[]}));
-  const q={...v,community:o.community||'',commAddr:!!o.addressOfCommunity,city:o.city,roof:o.roof,mez:o.mez,land:o.land,flags,ok:F.filter(([k])=>R[k].s==='ok').map(f=>f[0])};shots=[];
+  const q={...v,community:o.community||'',commAddr:!!o.addressOfCommunity,city:o.city,seen:o.seen,roof:o.roof,mez:o.mez,land:o.land,flags,ok:F.filter(([k])=>R[k].s==='ok').map(f=>f[0])};shots=[];
   if(o.city&&o.city!==A.town)return go(o.city,q);
   fill(q)}
 function crop(boxes){ // 從截圖剪出這一欄的位置，連同左右一點空間
@@ -224,7 +224,8 @@ function unitDoor(q){ // 社區頁的門牌不一定是這一戶的：同社區�
   const l=E?.locate(q.address);if(!l||l.missing||l.no==null||!q.total)return;const k={kc:+q.type,fl:+q.floor||null,tf:+q.floors||null,area:+q.total,age:q.age===''?null:+q.age},S=new Set([l.street+l.no,...(E.doorsNamed(q.community||'')),...(E.ready.comm?E.community(l,k).doors:[])]);
   const H=E.onRoad(l.street,k).filter(h=>S.has(h.door));if(H.length&&!H.some(h=>h.door===l.street+l.no))q.address=l.street}
 let late=null;const named=()=>{const q=late;late=null;if(q&&!$('addr').value.trim()&&shotName===q.community){q.wait=1;byName(q);if(q.address)fill(q)}};
-function fill(q){typed=null;shotName=q.community||'';
+let shot=null; // 剛放的截圖：存進紀錄後，讓凹凹自動查一輪
+function fill(q){typed=null;shot={seen:(q.seen||[]).map(String).slice(0,5)};shotName=q.community||'';
   if(!q.address&&q.community)byName(q);
   if(q.commAddr)unitDoor(q);
   const kc=+q.type,npk=+q.pkCount||0;chosen='';unit='';
@@ -268,11 +269,15 @@ const later=()=>{clearTimeout(tm);tm=setTimeout(keep,700)},flush=()=>{if(tm)keep
 function keep(){
   clearTimeout(tm);tm=0;const n=seenNow;if(!n||!track)return;const id=homeId(n),r1=v=>Math.round(v*10)/10,H=readH(),old=cur&&cur!==id?H.find(h=>h.id===cur):null,i=H.findIndex(h=>h.id===id),was=H[i];
   const h={...old,...was,id,area:AR,lat:+n.L.y.toFixed(6),lng:+n.L.x.toFixed(6),approx:!n.sure||n.L.exact===false,addr:homeAddr(n),name:n.name||'',floor:n.fl?`${n.fl}/${n.tf}`:'',ping:n.area,price:n.ask??null,est:Math.round(n.mid),lo:Math.round(n.lo),hi:Math.round(n.hi),unit:r1(n.um),t:new Date().toISOString(),url:was?.url||old?.url||'',form:formOf()};
+  if(shot){if(!h.look&&!h.lookId)h.want=1;if(shot.seen.length)h.seen=shot.seen;shot=null}
   if(old){h.vote=was?.vote||old.vote||0;h.note=[...new Set([was?.note,old.note].filter(Boolean))].join('\n');h.sum=was?.sum||old.sum||''}
   if(i<0)H.push(h);else H[i]=h;if(old)H.splice(H.indexOf(old),1);
   if(!writeH(H))return;
   if(cur!==id&&!slides.has(id)&&slides.has(cur)&&!(cur==null&&draft)){slides.set(id,slides.get(cur));slides.delete(cur)}
-  if(at===cur)at=id;cur=id;saveState();render()}
+  if(at===cur)at=id;cur=id;saveState();render();lookSoon()}
+let lt=0;const lookSoon=()=>{clearTimeout(lt);lt=setTimeout(autoLook,5000)}; // 等欄位改完、資料載完再查
+function autoLook(){const h=cur!=null&&readH().find(x=>x.id===cur);if(!h?.want||h.lookId||!window.startLook||askc.disabled||!facts||left.includes('address')||facts.q.far&&!facts.name)return;look(h.id)}
+function look(id){if(!facts||cur!==id)return;startLook(ctx());const H=readH(),h=H.find(x=>x.id===id);if(!h)return;h.lookId??=id;delete h.want;writeH(H);dress(id,h)}
 function adopt(){ // 重新整理後，表格裡的這間如果有紀錄就接上
   if(cur!=null||track||!seenNow)return;const id=homeId(seenNow),H=readH(),h=H.find(x=>x.id===id);if(!h)return;
   if(!h.form){h.form=formOf();writeH(H)}if(at==null||at===id)at=id;cur=id;saveState();render()}
@@ -299,7 +304,7 @@ LF.replaceChildren(fd);info.id='info';info.className='folds';$('ctx').before(inf
 let fopen=true;fd.querySelector('summary').onclick=e=>{e.preventDefault();if(!wide.matches){fopen=!fd.open;fd.open=fopen}};
 const formFold=()=>{fd.open=wide.matches||fopen||!facts};wide.onchange=formFold; // 還沒算出來時一定展開，才看得到缺什麼
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');const askc=document.createElement('button');askc.type='button';askc.id='askc';askc.hidden=askc.disabled=true;askc.textContent='帶去問 Claude';
-live.append($('chk'),$('who'),$('say'),$('res'),askc);askc.onclick=()=>{if(!facts)return;flush();const c={E,A,...facts,id:homeId(seenNow),area:AR,note:readH().find(h=>h.id===cur)?.note||''};window.openAgent?openAgent(c):openBrief(briefText(c))};holder.append(live,past,more);
+live.append($('chk'),$('who'),$('say'),$('res'),askc);const ctx=()=>{const h=readH().find(h=>h.id===cur);return {E,A,...facts,id:homeId(seenNow),area:AR,note:h?.note||'',seen:h?.seen||[],look:h?.look,lookId:h?.lookId}};askc.onclick=()=>{if(!facts)return;flush();const c=ctx();window.openAgent?openAgent(c):openBrief(briefText(c))};holder.append(live,past,more);
 bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button><button type="button" class="mode"></button>';
 bk.innerHTML='<button type="button">匯出備份</button><label>匯入備份<input type="file" accept=".json,application/json,text/plain"></label>';bk.hidden=location.hash!=='#backup'; // 平常不顯示，網址加 #backup 才有
 out.replaceChildren(bar0,deck,list,bk,holder);document.body.append(tst);
@@ -332,7 +337,7 @@ list.addEventListener('click',e=>{const li=e.target.closest('li');if(!li||Date.n
 list.addEventListener('keydown',e=>{if(!e.target.closest('.grip')||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const li=e.target.closest('li'),up=e.key==='ArrowUp',o=up?li.previousElementSibling:li.nextElementSibling;if(!o)return;up?o.before(li):o.after(li);const id=li.dataset.id;saveOrder();[...list.children].find(x=>x.dataset.id===id)?.querySelector('.grip').focus()});
 function slide(id){
   const el=document.createElement('div');el.className='sl';el.setAttribute('role','group');
-  el.innerHTML='<div class="tag"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del" aria-label="移除這間" title="移除這間"></button></div><div class="top"></div><div class="mine"><div class="past"></div><div class="own"><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea><div class="sum" hidden><b>凹凹的結論</b><p></p></div></div></div><div class="bot"></div></div>';
+  el.innerHTML='<div class="tag"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del" aria-label="移除這間" title="移除這間"></button></div><div class="top"></div><div class="mine"><div class="past"></div><div class="own"><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea><div class="sum" hidden><b>凹凹的結論</b><p></p></div></div></div><div class="look folds"></div><div class="bot"></div></div>';
   el.prepend(roofEl.cloneNode(true));const ta=el.querySelector('textarea'),s={el,ta,top:el.querySelector('.top'),bot:el.querySelector('.bot'),past:el.querySelector('.past'),t:0},idOf=()=>[...slides].find(([,v])=>v===s)?.[0];
   s.grow=()=>{ta.style.height='auto';if(ta.scrollHeight)ta.style.height=ta.scrollHeight+2+'px'};
   s.save=()=>{if(!s.t)return;clearTimeout(s.t);s.t=0;mine(idOf(),{note:ta.value.trim()})};
@@ -343,10 +348,15 @@ function mine(id,p){const H=readH(),h=H.find(x=>x.id===id);if(!h)return;Object.a
 const ageOf=h=>h.form?.pre?'預售':h.form?.age!=null&&h.form.age!==''?`屋齡 ${h.form.age} 年`:'';
 function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.hi,pre};
   return `<div class="who"><span class="cm">${h.name?`社區：<b>${esc(h.name)}</b>`:'社區：沒有資料'}</span>${esc(h.addr||'')}${h.floor?`，${esc(String(h.floor).split('/')[0])} 樓`:''}${h.ping?`，${esc(h.ping)} 坪`:''}${ageOf(h)?`，<em class="nb">${esc(ageOf(h))}</em>`:''}</div><div class="say">${verdict(o)}</div>${priceBar(o)}`}
+// 凹凹自動查到的，由對話程式（agent.js）送回來存進這一間；條件改過、紀錄換了名字也找得到
+window.fuhLook=(id,v)=>{const H=readH(),h=H.find(x=>x.lookId===id);if(!h)return;if(v)h.look=v;else delete h.lookId;if(writeH(H))dress(h.id,h)};
+window.fuhReady=()=>{for(const h of readH())if(slides.has(h.id))dress(h.id,h);lookSoon();return readH().filter(h=>h.lookId&&!h.look).map(h=>h.lookId)};
+document.addEventListener('click',e=>{if(e.target.closest('.golook')){flush();look(cur)}});
 window.fuhSum=(id,t)=>{const h=readH().find(x=>x.id===id);if(h&&(h.sum||'')!==t)mine(id,{sum:t})}; // 對話視窗把凹凹的結論存到這一間
 function dress(id,h){ // 評價、註解和凹凹的結論
-  const s=slides.get(id);if(!s)return;s.el.querySelector('.own').hidden=s.el.querySelector('.vote').hidden=!h;if(!h)return;
+  const s=slides.get(id);if(!s)return;s.el.querySelector('.own').hidden=s.el.querySelector('.vote').hidden=!h;if(!h){s.lk=s.el.querySelector('.look').innerHTML='';return}
   const sm=s.el.querySelector('.sum');sm.hidden=!h.sum;sm.lastChild.textContent=h.sum||'';
+  const lk=s.el.querySelector('.look'),row=window.lookRow?.(h),html=row?fold('look','凹凹查到的',row[0],row[1]):'';if(s.lk!==html){s.lk=html;lk.innerHTML=html}
   s.el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',h.vote===+b.dataset.v));
   if(document.activeElement!==s.ta&&!s.t&&s.ta.value!==(h.note||'')){s.ta.value=h.note||''}s.grow()}
 function render(){
@@ -415,7 +425,7 @@ function safeHome(h){ // 匯入的檔案只收認得的欄位
   const s=(v,n=200)=>typeof v==='string'?v.slice(0,n):'',d=v=>v!=null&&v!==''&&isFinite(v)?+v:null,iso=v=>isNaN(Date.parse(v))?'':new Date(v).toISOString();
   if(!h||typeof h.id!=='string'||!h.id||!/^[a-z]+$/.test(h.area)||d(h.lat)==null||d(h.lng)==null||d(h.est)==null||d(h.lo)==null||d(h.hi)==null)return null;
   const f=h.form&&typeof h.form==='object'?Object.fromEntries([...IDS,'chosen','unit','nm','sn'].filter(k=>['string','number','boolean'].includes(typeof h.form[k])).map(k=>[k,typeof h.form[k]==='string'?h.form[k].slice(0,200):h.form[k]])):null;
-  return {id:s(h.id),area:h.area,lat:+h.lat,lng:+h.lng,approx:!!h.approx,addr:s(h.addr),name:s(h.name),floor:s(h.floor),ping:d(h.ping),price:d(h.price),est:+h.est,lo:+h.lo,hi:+h.hi,unit:d(h.unit),t:iso(h.t)||new Date().toISOString(),url:/^https:\/\//.test(h.url)?s(h.url,500):'',vote:[1,-1].includes(h.vote)?h.vote:0,note:s(h.note,5000),sum:s(h.sum,1000),mt:iso(h.mt),...(d(h.pos)!=null&&iso(h.pt)?{pos:d(h.pos),pt:iso(h.pt)}:{}),...(f&&f.addr!=null?{form:f}:{})}}
+  return {id:s(h.id),area:h.area,lat:+h.lat,lng:+h.lng,approx:!!h.approx,addr:s(h.addr),name:s(h.name),floor:s(h.floor),ping:d(h.ping),price:d(h.price),est:+h.est,lo:+h.lo,hi:+h.hi,unit:d(h.unit),t:iso(h.t)||new Date().toISOString(),url:/^https:\/\//.test(h.url)?s(h.url,500):'',vote:[1,-1].includes(h.vote)?h.vote:0,note:s(h.note,5000),sum:s(h.sum,1000),...(h.look&&typeof h.look==='object'?{look:{at:iso(h.look.at),found:s(h.look.found,3000),miss:s(h.look.miss,800)},lookId:s(h.lookId||h.id)}:{}),mt:iso(h.mt),...(d(h.pos)!=null&&iso(h.pt)?{pos:d(h.pos),pt:iso(h.pt)}:{}),...(f&&f.addr!=null?{form:f}:{})}}
 bk.querySelector('input').onchange=async e=>{const file=e.target.files[0];if(!file)return;let L;
   try{const j=JSON.parse(await file.text());L=(Array.isArray(j)?j:j.homes).map(safeHome).filter(Boolean)}catch{L=[]}finally{e.target.value=''}
   if(!L.length)return toast('這個檔案不是這裡匯出的備份。');bring(L)};
@@ -442,5 +452,5 @@ function start(){ // 網址指定的那一間 → 上次停在的那間 → 這�
 start();render();if(readH().length)navigator.storage?.persist?.().catch(()=>{});addEventListener('hashchange',()=>{bk.hidden=location.hash!=='#backup';const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){listing=false;render();show(id);out.scrollIntoView()}});
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';again();changed();render()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
-  let wait=7;const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x)).finally(()=>{askc.disabled=--wait>0});more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
+  let wait=7;const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x)).finally(()=>{askc.disabled=--wait>0;if(!askc.disabled)lookSoon()});more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }

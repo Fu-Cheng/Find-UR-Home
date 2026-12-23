@@ -107,6 +107,9 @@ function parseListing(raw){
   const uo=o.uEx??(o.u&&!near(o.price/o.total,o.u)?o.u:null);
   if(o.parking&&o.pkArea==null&&uo&&o.price&&o.pkPrice&&o.total){const d=+(o.total-(o.price-o.pkPrice)/uo).toFixed(2);if(d/o.pkCount>=.5&&d/o.pkCount<=20){o.pkArea=d;o.pkDerived=true}}
   if(o.pkArea!=null&&(o.pkArea/Math.max(1,o.pkCount)<.5||o.pkArea/Math.max(1,o.pkCount)>25))o.pkArea=null;
+  // 表格裡沒有、但截圖上寫了的：告訴凹凹，才不會又列成缺的
+  const S=(k,l,re)=>{const v=field('_'+k,l,re,m=>m[1]);return v?`${k} ${v}`:''};
+  o.seen=[S('管理費',/^(?:每月|社區)?管理費/,/([\d,]+ ?元?(?:\/[月坪])?|無)/),S('朝向',/^(?:大樓|房屋)?(?:朝向|座向)/,/([朝座坐東西南北向]{2,8})/),S('格局',/^格局/,/(\d{1,2}(?:\+\d)? ?房[^\s，,]{0,10})/)].filter(Boolean);
   return o;
 }
 if(typeof module!=='undefined')module.exports={parseListing,fromText,clean};

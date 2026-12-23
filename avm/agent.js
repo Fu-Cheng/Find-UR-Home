@@ -55,9 +55,22 @@ async function send(t){
   const ta=$q('textarea');if($q('[type=submit]').disabled)return;err('');$q('[type=submit]').disabled=true;const n=seq;
   try{const s=await api('ask',{q:t,area:now.area,facts:now.facts,open:now.open});if(n!==seq)return;if(ta.value.trim()===t){ta.value='';d.grow()}s.jump=true;show(s)}
   catch(x){if(n!==seq)return;$q('[type=submit]').disabled=false;if(!ta.value){ta.value=t;d.grow()}err(x.message)}}
+// 放截圖後自動查的那一輪。結果存在 Mac，也存進這間的紀錄；離開頁面它會繼續查，回來就看得到
+const waiting=new Set(),bad=new Map();let lp=0;
+const post=(p,b)=>fetch('/api/agent/'+p,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.msg||'連不上你的 Mac，請確認它開著。');return j});
+function got(id,s){if(s.looking)return;waiting.delete(id);if(!s.look)bad.set(id,s.lookErr||'上次沒有查完。');window.fuhLook(id,s.look||null)}
+async function watch(){clearTimeout(lp);if(!waiting.size)return;if(!document.hidden)for(const id of [...waiting])try{got(id,await post('state',{id}))}catch(e){console.error(e)}lp=setTimeout(watch,5000)}
+window.startLook=c=>{const id=c.lookId||c.id;bad.delete(id);waiting.add(id);post('look',{id,facts:factsOf(c)}).then(s=>{got(id,s);watch()}).catch(e=>{waiting.delete(id);bad.set(id,e.message);window.fuhLook(id,null)})};
+window.lookRow=h=>{const L=h.look,n=t=>t?t.split('\n').length:0;
+  if(L)return [`${n(L.found)?`${n(L.found)} 項`:'沒查到'}${n(L.miss)?`，還缺 ${n(L.miss)} 項`:''}`,`${L.found?md(L.found):'<p>網路上沒有查到這個社區可靠的資料。</p>'}${L.miss?`<h3>還缺的，截圖或問仲介</h3>${md(L.miss)}`:''}<p class="mut">${es((L.at||'').slice(0,10))} 查的，AI 可能看錯，重要的請點來源確認。</p>`];
+  if(h.lookId&&waiting.has(h.lookId))return ['正在查…','<p class="mut">大約要一兩分鐘，可以先看別的，查好會自己出現。</p>'];
+  const e=bad.get(h.lookId||h.id);return [e?'沒有查成功':'還沒查',`${e?`<p>${es(e)}</p>`:''}<button type="button" class="golook">上網查這間</button>`]};
+const factsOf=c=>(briefText(c)+(c.seen?.length?`\n\n【截圖上另外寫的】\n- ${c.seen.join('\n- ')}`:'')).slice(0,12000);
 window.openAgent=async c=>{
-  if(!d)build();seq++;const n=seq;now={id:c.id,area:c.area,facts:briefText(c).slice(0,12000),open:opening(c)};
+  if(!d)build();seq++;const n=seq;now={id:c.id,area:c.area,facts:(factsOf(c)+(c.look?`\n\n【你之前自動查到的】\n${c.look.found||'沒有查到'}\n還缺：\n${c.look.miss||'沒有'}`:'')).slice(0,12000),open:opening(c)};
   $q('.bh p').textContent=c.name||`${c.L.street}${c.L.no&&!c.q.far?c.L.no+'號':''}`;$q('textarea').value='';drawn='';$q('.log').replaceChildren();show({msgs:[],busy:false});$q('.log').scrollTop=0;d.showModal();$q('.log').focus();
   try{const s=await api('state');if(n===seq){s.jump=s.msgs.length>0||s.busy;show(s)}}catch(x){if(n===seq)err(x.message)}};
 const b=document.getElementById('askc');if(b)b.textContent='跟凹凹聊這間';
+const up=document.querySelector('#imp p.mut');if(up)up.textContent='1 到 3 張，拍到總價、地址、坪數、屋齡和樓層就會自動估價。截圖只在你的裝置上辨識；估完後，凹凹會用這間的條件上網查一輪。';
+for(const id of window.fuhReady())waiting.add(id);watch();
 })();
