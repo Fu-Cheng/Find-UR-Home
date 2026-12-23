@@ -38,15 +38,16 @@
   window.FUH_USER = me.user;
   // 線上房仲：只有伺服器說這個帳號可以用時，才在估價頁載入
   if (me.agent) addEventListener('DOMContentLoaded', function () { if (!window.AREA) return; var s = document.createElement('script'); s.src = '/avm/agent.js'; document.head.appendChild(s) });
-  // 右下角的小標籤：誰登入、登出
+  // 登出：一個圖示，有導覽列就放在旁邊，沒有就放右下角
   addEventListener('DOMContentLoaded', function () {
     var d = document.createElement('div'); d.id = 'fuh-user';
-    d.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;font:13px/1.2 system-ui,sans-serif;background:#17607aee;color:#fff;border-radius:999px;padding:6px 6px 6px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px #0003';
-    d.innerHTML = '<span></span><button type="button" style="border:0;border-radius:999px;background:#fff;color:#17607a;font:inherit;padding:4px 10px;cursor:pointer">登出</button>';
-    d.firstChild.textContent = '👤 ' + me.user.username;
+    d.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999';
+    d.innerHTML = '<button type="button" aria-label="登出"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></button>';
+    d.lastChild.title = '登出 ' + me.user.username;
+    d.lastChild.style.cssText = 'width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#17607aee;color:#fff;cursor:pointer';
     d.lastChild.onclick = function () { flush(); fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).finally(function () { location.replace('/login/') }) };
     var nav = document.querySelector('header nav');
-    if (nav) { d.style.cssText = 'display:inline-flex;gap:6px;align-items:center;font:inherit;font-size:13px;color:inherit;margin-left:6px'; d.lastChild.style.cssText = 'border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;padding:4px 10px;cursor:pointer'; nav.appendChild(d) }
+    if (nav) { nav.style.display = 'flex'; nav.style.gap = '8px'; d.style.cssText = ''; d.lastChild.style.background = '#fff2'; nav.appendChild(d) }
     else document.body.appendChild(d);
   });
 })();

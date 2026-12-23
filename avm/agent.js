@@ -32,7 +32,7 @@ function build(){
   ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$q('form').requestSubmit()}};
   $q('form').onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(t)send(t)};
   for(const t of ASK){const b=E$('button','',t);b.type='button';b.onclick=()=>send(t);$q('.sug').append(b)}
-  let sure=0;$q('.clr').onclick=async e=>{const b=e.target;if(!sure){b.textContent='確定清除？';sure=setTimeout(()=>{sure=0;b.textContent='清除'},4000);return}clearTimeout(sure);sure=0;b.textContent='清除';try{show(await api('clear'))}catch(x){err(x.message)}};
+  let sure=0;$q('.clr').onclick=async e=>{const b=e.target;if(!sure){b.textContent='確定清除？';sure=setTimeout(()=>{sure=0;b.textContent='清除'},4000);return}clearTimeout(sure);sure=0;b.textContent='清除';try{show({...await api('clear'),cleared:true})}catch(x){err(x.message)}};
   // iPhone 鍵盤打開時，視窗跟著可見範圍縮短，輸入框才不會被蓋住
   const fit=()=>{const v=visualViewport;d.style.setProperty('--vh',v.height+'px');d.style.setProperty('--vt',v.offsetTop+'px')};if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);fit()}
   d.grow=grow}
@@ -48,6 +48,7 @@ function show(s){
   $q('[type=submit]').disabled=$q('.clr').disabled=s.busy;$q('.sug').hidden=s.busy||s.msgs.some(m=>m.r==='u');$q('.clr').hidden=!s.msgs.length;
   err(s.busy?'':s.err);if(s.err&&!s.busy&&!$q('textarea').value){$q('textarea').value=s.q||'';d.grow()}
   if(end||s.jump)log.scrollTop=log.scrollHeight;
+  if(!s.busy&&s.sum!=null&&(s.sum||s.cleared))window.fuhSum?.(now.id,s.sum); // 結論放進卡片的筆記
   clearTimeout(poll);if(s.busy){const n=seq;poll=setTimeout(()=>tick(n,0),700)}}
 async function tick(n,bad){try{const s=await api('state');if(n===seq)show(s)}catch(x){if(n!==seq)return;if(bad>4)err(x.message);poll=setTimeout(()=>tick(n,bad+1),Math.min(8000,1500*(bad+1)))}} // 斷線就慢慢重試，回答會在 Mac 上繼續
 async function send(t){
