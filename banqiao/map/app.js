@@ -66,7 +66,10 @@ const linesOf=g=>g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString
 const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.body.classList.add('touch');
 const map=L.map('map',{zoomControl:false,minZoom:13,maxZoom:19.5,zoomSnap:.5,zoomAnimation:false,doubleClickZoom:!touch,markerZoomAnimation:false,fadeAnimation:false,preferCanvas:true,attributionControl:true,inertiaMaxSpeed:1500,maxBoundsViscosity:.9}).setView(AREA.view,16);
 // a hard fling used to throw the map off the drawn area (plain green): keep it within the district plus a margin
-if(AREA.bounds)map.setMaxBounds(L.latLngBounds(AREA.bounds).pad(innerWidth>760?1.5:.35)); // desktop side panel covers part of the map, so allow more room there
+if(AREA.bounds){ // keep panning near the district; on wide screens widen only the east side by the side panel's width, so places under it can still be dragged out
+  const B0=L.latLngBounds(AREA.bounds).pad(.35);
+  const fit=()=>{let B=B0;const sh=innerWidth>760&&document.getElementById('sheet');if(sh){const w=sh.offsetWidth+24,a=map.containerPointToLatLng([0,0]),b=map.containerPointToLatLng([w,0]);B=L.latLngBounds(B0.getSouthWest(),[B0.getNorth(),B0.getEast()+Math.abs(b.lng-a.lng)])}map.setMaxBounds(B)};
+  fit();map.on('zoomend resize',fit)}
 map.attributionControl.setPrefix(false);if(!touch)L.control.zoom({position:'bottomleft'}).addTo(map);
 map.createPane('mask').style.zIndex=350;map.createPane('areas').style.zIndex=360;
 map.attributionControl.addAttribution('地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Overture Maps');
