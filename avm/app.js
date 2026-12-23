@@ -31,13 +31,14 @@ const unitName=h=>`${h.door}號 ${h.unit.replace(/^\d+(?=之|號)/,'').replace(/
 const fitBox=document.createElement('div');fitBox.id='fit';fitBox.hidden=true;fitBox.innerHTML=`<div role="group" aria-label="屋況">${FITS.map((f,i)=>f?`<button type="button" data-f="${i}">${f.s}</button>`:'').join('')}</div><p class="mut" aria-live="polite"></p>`;
 const fitNote=(k,d,mid0,a,half)=>!FITS[k]?'':!Math.round(d)?`${FITS[k].n}，不加不減。`:`${FITS[k].n}，依屋齡${d>0?'加':'扣'} ${nf(Math.abs(d))} 萬${a?`（粗估 ${a.map(Math.abs).sort((x,y)=>x-y).map(nf).join(' 到 ')}）`:''}，沒算屋況是 ${nf(mid0)} 萬。${half?'這一戶最近賣過，價格已含部分屋況，只算一半。':''}`;
 fitBox.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;fit=fit===+b.dataset.f?0:+b.dataset.f;changed()};
-function priceBar({ask,mid,lo,hi,pp,last,maybe=[],fit}){ // maybe：分不出是哪一戶時，每一戶最近一次成交都標上，由左到右編號
+const per=u=>u.toFixed(1)+' 萬／坪'; // um：估價的每坪單價，ua：開價的，大樓公寓都不含車位
+function priceBar({ask,mid,lo,hi,pp,last,maybe=[],fit,um,ua}){ // maybe：分不出是哪一戶時，每一戶最近一次成交都標上，由左到右編號
   const M=maybe.map(h=>({h,d:h.deals[0]})).sort((a,b)=>a.d.t-b.d.t),vals=[lo,hi,...(ask?[ask]:[]),...(last?[last.t]:[]),...M.map(m=>m.d.t)],a=Math.min(...vals),b=Math.max(...vals),pad=(b-a)*.2||1,x=v=>Math.min(94,Math.max(6,(v-a+pad)/(b-a+2*pad)*100));
   const c=(x(lo)+x(hi))/2,w=Math.max(8,(x(hi)-x(lo))/2),xl=Math.max(6,Math.min(78,c-w)),xh=Math.min(94,Math.max(xl+16,c+w)),G=[]; // 區間很窄時把兩個數字撐開
   M.forEach((m,i)=>{const p=x(m.d.t),g=G.at(-1);if(g&&p-g.p.at(-1)<6){g.p.push(p);g.n.push(i+1)}else G.push({p:[p],n:[i+1]})});
   const list=M.length?`<div class="maybe"><p>同樓層、同坪數的成交，不一定是這一間。知道是哪一戶就點它。</p>${M.map(({h,d},i)=>`<button type="button" data-u="${esc(h.door+'|'+h.unit)}"><i>${i+1}</i><span><b>${ym(d.d)} 成交 ${nf(d.t)} 萬</b><small>${esc(unitName(h))}${tag(d)}${h.deals.length>1?`，共成交 ${h.deals.length} 次`:''}</small></span></button>`).join('')}</div>`:'';
-  return `<div class="big">${nf(mid)}<small>萬</small></div><p class="mut">${fit?'大約':'八成把握'}落在 ${nf(lo)} 到 ${nf(hi)} 萬${pp?`，<span style="white-space:nowrap">含車位 ${nf(pp)} 萬</span>`:''}</p>
-  <div class="bar"><i style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></i><span style="left:${xl}%">${nf(lo)}</span><span style="left:${xh}%">${nf(hi)}</span>${ask?`<u style="left:${x(ask)}%"></u><b style="left:${Math.min(84,Math.max(16,x(ask)))}%">開價 ${nf(ask)}</b>`:''}${last?`<s style="left:${x(last.t)}%"></s><em style="left:${Math.min(78,Math.max(22,x(last.t)))}%">${ym(last.d)} 成交 ${nf(last.t)}</em>`:''}${M.map(m=>`<s style="left:${x(m.d.t)}%"></s>`).join('')}${G.map(g=>`<em class="n" style="left:${(g.p[0]+g.p.at(-1))/2}%">${g.n.length>2?`${g.n[0]}–${g.n.at(-1)}`:g.n.join('、')}</em>`).join('')}</div>${list}`}
+  return `<div class="big"><b>${nf(mid)}<small>萬</small></b>${um>0?`<span><b>${um.toFixed(1)}</b> 萬／坪${pp?'<i>不含車位</i>':''}</span>`:''}</div><p class="mut">${fit?'大約':'八成把握'}落在 ${nf(lo)} 到 ${nf(hi)} 萬${pp?`，<span style="white-space:nowrap">含車位 ${nf(pp)} 萬</span>`:''}</p>
+  <div class="bar"><i style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></i><span style="left:${xl}%">${nf(lo)}</span><span style="left:${xh}%">${nf(hi)}</span>${ask?`<u style="left:${x(ask)}%"></u><b style="left:${ua>0?Math.min(68,Math.max(32,x(ask))):Math.min(84,Math.max(16,x(ask)))}%">開價 ${nf(ask)}${ua>0?`<small>${per(ua)}</small>`:''}</b>`:''}${last?`<s style="left:${x(last.t)}%"></s><em style="left:${Math.min(78,Math.max(22,x(last.t)))}%">${ym(last.d)} 成交 ${nf(last.t)}</em>`:''}${M.map(m=>`<s style="left:${x(m.d.t)}%"></s>`).join('')}${G.map(g=>`<em class="n" style="left:${(g.p[0]+g.p.at(-1))/2}%">${g.n.length>2?`${g.n[0]}–${g.n.at(-1)}`:g.n.join('、')}</em>`).join('')}</div>${list}`}
 function calc(){
   const kc=+$('kc').value,npk=num('npk')||0;$('roofw').hidden=!(A.roof&&kc>=2);
   document.querySelectorAll('.land').forEach(e=>e.hidden=kc!==3);document.querySelectorAll('.fl').forEach(e=>e.hidden=kc===3);document.querySelectorAll('.pk').forEach(e=>e.hidden=!npk||kc===3);
@@ -69,7 +70,7 @@ function calc(){
   const sure=!road||!!chosen,H=pre?[]:sure?atDoor:road,id=h=>h.door+'|'+h.unit,picked=H.find(h=>id(h)===unit)||null,one=picked||(H.length===1?H[0]:null),last=one?.deals[0],prior=one&&(picked||sure)?E.recent(one.door,last,{kc,fl}):null;
   const r0=E.estimate({prior,x:L.x,y:L.y,kc,pg,fl:flat?fl:null,tf,age,rm:num('rm'),npk,pre,mez:$('mez').checked,roof:$('roof').checked&&kc>=2,lnd,ppe:pp});
   const r=pre?r0:withFit(r0,fit,{kc,pg,pp,age,half:prior!=null,redo:A.redo});fitBox.hidden=pre;fitBox.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fit));fitBox.lastChild.textContent=r.fit?fitNote(fit,r.fit.d,r.fit.mid0,r.fit.a,r.fit.half):'';
-  const ask=num('ask'),sum={fit:!!r.fit,ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last,maybe:one?[]:H.slice(0,8)};
+  const ask=num('ask'),sum={um:r.um,ua:ask?r.um*(ask-pp)/(r.mid-pp):0,fit:!!r.fit,ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last,maybe:one?[]:H.slice(0,8)};
   $('say').textContent=verdict(sum);
   $('res').innerHTML=priceBar(sum);const pu0=pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street}):unitNote(H,one,last,prior,ask,!!picked||sure);const show=!!pu0&&(pre||!!one);past.innerHTML=show?pu0:'';const pu=show?'':pu0,W=E.route(L),go1=W?.[0];
   $('more').innerHTML=`${pre?`<p class="warn">${A.pre}</p>`:''}${far&&!pre?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
@@ -77,7 +78,7 @@ function calc(){
   cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`<span class="cm">社區：${cname?`<b>${esc(cname)}</b>${typed==null&&!shotName?'<i>推測</i>':''}`:''}<button type="button" data-c="e">${cname?'改':'填名稱'}</button>${cname?'<button type="button" data-c="x">清空</button>':''}</span>${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪，<em class="nb">${pre?'預售':`屋齡 ${age} 年`}</em>`;
   seenNow={L,far,kc,pre,fl:flat?fl:null,tf,age:pre?null:age,area,ask,mid:r.mid,lo:r.lo,hi:r.hi,mid0:r.fit?.mid0,um:r.um,name:cname,guess:!!cname&&typed==null&&!shotName,sure:!far&&(!road||!!chosen)};if(track)later();else adopt();
   facts={L,q:{kc,fl:flat?fl:null,tf,age,pg,far,pre,street:L.street,area,ask,npk,rm:num('rm')},r,pp,ppGiven:num('pp')!=null,one,H,sure:!!picked||sure,name:cname,guess:!!cname&&typed==null&&!shotName};$('askc').hidden=false;$('info').hidden=false;fd.querySelector('em').textContent=`${KIND[kc]}，${area} 坪${flat?`，${fl}/${tf} 樓`:''}`;formFold();
-  $('dk').textContent=nf(r.mid)+' 萬';dock();[live,past,more].flatMap(e=>[...e.querySelectorAll('[data-u]')]).forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
+  $('dk').innerHTML=`<small>${per(r.um)}</small>${nf(r.mid)} 萬`;dock();[live,past,more].flatMap(e=>[...e.querySelectorAll('[data-u]')]).forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
   deals(L,{kc,fl,tf,age,pg,far,pre,street:L.street,area,ask},r.near5);
 }
 const ym=d=>`${d.slice(0,4)}/${+d.slice(5,7)}`,tag=d=>(d.pre?'，預售時簽約':'')+(d.sp?'，特殊關係或非一般交易':'')+(d.bad?'，備註寫有非自然身故':'');
@@ -354,7 +355,10 @@ function slide(id){
   el.querySelector('.del').onclick=()=>{const eat=bites(el);if(remove(idOf()))eat()};return s}
 function mine(id,p){const H=readH(),h=H.find(x=>x.id===id);if(!h)return;Object.assign(h,p,{mt:new Date().toISOString()});if(writeH(H)){navigator.storage?.persist?.().catch(()=>{});dress(id,h)}}
 const ageOf=h=>h.form?.pre?'預售':h.form?.age!=null&&h.form.age!==''?`屋齡 ${h.form.age} 年`:'';
-function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.hi,pre,fit:h.est0!=null};
+function unitsOf(h){ // 沒打開的那幾間，從紀錄算單價，和 calc 一樣扣掉車位
+  const f=h.form;if(!(h.unit>0)||!f)return {um:h.unit};const npk=+f.kc===3?0:+f.npk||0,pg=h.ping-(npk?(f.pa===''||f.pa==null?9.5*npk:+f.pa):0),pp=h.est-h.unit*pg;
+  return {um:h.unit,ua:h.price&&pg>=6?h.unit+(h.price-h.est)/pg:0,pp:npk&&pp>5?pp:0}}
+function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.hi,pre,fit:h.est0!=null,...unitsOf(h)};
   return `<div class="who"><span class="cm">${h.name?`社區：<b>${esc(h.name)}</b>`:'社區：沒有資料'}</span>${esc(h.addr||'')}${h.floor?`，${esc(String(h.floor).split('/')[0])} 樓`:''}${h.ping?`，${esc(h.ping)} 坪`:''}${ageOf(h)?`，<em class="nb">${esc(ageOf(h))}</em>`:''}</div><div class="say">${verdict(o)}</div>${priceBar(o)}${o.fit&&h.form?`<p class="mut">${fitNote(h.form.fit,h.est-h.est0,h.est0)}</p>`:''}`}
 // 按了「上網查這間」才會查。查到的由對話程式（agent.js）送回來存進這一間；條件改過、紀錄換了名字也找得到
 window.fuhLook=(id,v)=>{const H=readH(),h=H.find(x=>x.lookId===id);if(!h)return;if(v)h.look=v;else delete h.lookId;if(writeH(H))dress(h.id,h)};
