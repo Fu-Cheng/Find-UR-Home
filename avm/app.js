@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const IDS=['addr','kc','pt','age','area','rm','fl','tf','lnd','npk','pa','pp','ask','mez','roof','pre'],CK=['mez','roof','pre'];const A=window.AREA;let E=null,chosen='',unit='';
 const top=Math.max(...A.acc.map(a=>a[1]));$('acc').innerHTML=A.acc.map(([n,v,c])=>`<span>${n}</span><i class="${v===top?'r':''}" style="width:${v/top*100}%"></i><span>${v}%（${c} 筆）</span>`).join('');
 const KIND=['大樓','華廈','公寓','透天'];
-function fail(m){seenNow=null;facts=null;$('askc').hidden=true;$('say').textContent=m;$('who').textContent='';$('res').innerHTML='';$('more').innerHTML='';$('ctx').innerHTML='';$('same').innerHTML='';$('comps').innerHTML='';$('info').hidden=true;$('dock').hidden=true;formFold()}
+function fail(m){seenNow=null;facts=null;$('askc').hidden=true;$('say').textContent=m;$('who').textContent='';$('res').innerHTML='';$('more').innerHTML='';past.innerHTML='';$('ctx').innerHTML='';$('same').innerHTML='';$('comps').innerHTML='';$('info').hidden=true;$('dock').hidden=true;formFold()}
 // 地址寫的是哪一區：town 是支援的區，bad 是還不能估的地方，rest 是去掉「竹北」「板橋」簡稱後的地址
 const TOWNS=[A.town,...Object.keys(A.others)],only=x=>`這間在${x}，目前只能估${TOWNS.join('、')}。`;
 function place(text){
@@ -67,13 +67,13 @@ function calc(){
   const r=E.estimate({prior,x:L.x,y:L.y,kc,pg,fl:flat?fl:null,tf,age,rm:num('rm'),npk,pre,mez:$('mez').checked,roof:$('roof').checked&&kc>=2,lnd,ppe:pp});
   const ask=num('ask'),sum={ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last,maybe:one?[]:H.slice(0,8)};
   $('say').textContent=verdict(sum);
-  $('res').innerHTML=priceBar(sum);const W=E.route(L),go1=W?.[0],pu=pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street}):unitNote(H,one,last,prior,ask,!!picked||sure);
+  $('res').innerHTML=priceBar(sum);const pu0=pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street}):unitNote(H,one,last,prior,ask,!!picked||sure);const show=!!pu0&&(pre||!!one);past.innerHTML=show?pu0:'';const pu=show?'':pu0,W=E.route(L),go1=W?.[0];
   $('more').innerHTML=`${pre?`<p class="warn">${A.pre}</p>`:''}${far&&!pre?'<p class="warn">不知道是哪一棟，只用路段中間的位置估，結果較不準。</p>':''}${r.thin?`<p class="warn">附近相似的成交很少，這個估價較不準，誤差中位數約 ${A.thin}%。</p>`:''}${A.warn[kc]?`<p class="warn">${A.warn[kc]}</p>`:''}
-  <div class="folds">${pu?fold('unit',pre?'這一戶的簽約':'這一戶過去的成交',pre?'有紀錄':!E.ready.hist?'載入中…':last?`${ym(last.d)}　${nf(last.t)} 萬`:H.length?`可能的有 ${H.length} 戶`:'沒有找到',pu):''}${fold('ppp','每坪單價',`${ask?`開 ${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)}，`:''}估 ${r.um.toFixed(1)} 萬`,`<dl>${ask?`<div><dt>開價的單價（${flat?'不含車位':'含土地'}）</dt><dd>${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)} 萬／坪${flat&&npk&&num('pa')==null?`<small>車位坪數先當 ${pa} 坪</small>`:''}</dd></div>`:''}<div><dt>估價的單價${ask?'':`（${flat?'不含車位':'含土地'}）`}</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>估價的單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div></dl>`)}${fold('way','車站和學校多遠',go1?`${esc(go1.label)} ${far1(go1.km)}`:'載入中…',`<dl>${way(W)}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>`)}</div>${A.map?`<a class="onmap" href="${A.map}">在地圖上看</a>`:''}`;
+  <div class="folds">${pu?fold('unit','這一戶過去的成交',!E.ready.hist?'載入中…':H.length?`可能的有 ${H.length} 戶`:'沒有找到',pu):''}${fold('ppp','每坪單價',`${ask?`開 ${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)}，`:''}估 ${r.um.toFixed(1)} 萬`,`<dl>${ask?`<div><dt>開價的單價（${flat?'不含車位':'含土地'}）</dt><dd>${(r.um*(ask-pp)/(r.mid-pp)).toFixed(1)} 萬／坪${flat&&npk&&num('pa')==null?`<small>車位坪數先當 ${pa} 坪</small>`:''}</dd></div>`:''}<div><dt>估價的單價${ask?'':`（${flat?'不含車位':'含土地'}）`}</dt><dd>${r.um.toFixed(1)} 萬／坪</dd></div><div><dt>估價的單價區間</dt><dd>${r.ul.toFixed(1)}–${r.uh.toFixed(1)}</dd></div></dl>`)}${fold('way','車站和學校多遠',go1?`${esc(go1.label)} ${far1(go1.km)}`:'載入中…',`<dl>${way(W)}</dl><p class="mut" style="margin:10px 0 0">距離沿著實際道路算，走路以每分鐘 80 公尺估，不含等紅燈。車站算到站體中心，學校算到校園邊，到出口或校門可能差一點。</p>`)}</div>${A.map?`<a class="onmap" href="${A.map}">在地圖上看</a>`:''}`;
   cname=naming(L,{kc,tf,age,far,pre,pg,fl,street:L.street,area});$('who').innerHTML=`<span class="cm">社區：${cname?`<b>${esc(cname)}</b>${typed==null&&!shotName?'<i>推測</i>':''}`:''}<button type="button" data-c="e">${cname?'改':'填名稱'}</button>${cname?'<button type="button" data-c="x">清空</button>':''}</span>${esc(L.street)}${L.no&&!far?`${L.no}號`:''}${flat?`，${fl} 樓`:''}，${area} 坪，<em class="nb">${pre?'預售':`屋齡 ${age} 年`}</em>`;
   seenNow={L,far,kc,pre,fl:flat?fl:null,tf,age:pre?null:age,area,ask,mid:r.mid,lo:r.lo,hi:r.hi,um:r.um,name:cname,guess:!!cname&&typed==null&&!shotName,sure:!far&&(!road||!!chosen)};if(track)later();else adopt();
   facts={L,q:{kc,fl:flat?fl:null,tf,age,pg,far,pre,street:L.street,area,ask,npk,rm:num('rm')},r,pp,ppGiven:num('pp')!=null,one,H,sure:!!picked||sure,name:cname,guess:!!cname&&typed==null&&!shotName};$('askc').hidden=false;$('info').hidden=false;fd.querySelector('em').textContent=`${KIND[kc]}，${area} 坪${flat?`，${fl}/${tf} 樓`:''}`;formFold();
-  $('dk').textContent=nf(r.mid)+' 萬';dock();document.querySelectorAll('#res [data-u],#more [data-u]').forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
+  $('dk').textContent=nf(r.mid)+' 萬';dock();[live,past,more].flatMap(e=>[...e.querySelectorAll('[data-u]')]).forEach(x=>x.onclick=()=>{unit=x.dataset.u;chosen=unit.split('|')[0]+'號';changed()});context(L,{kc,tf,age,far,pre},door,one);
   deals(L,{kc,fl,tf,age,pg,far,pre,street:L.street,area,ask},r.near5);
 }
 const ym=d=>`${d.slice(0,4)}/${+d.slice(5,7)}`,tag=d=>(d.pre?'，預售時簽約':'')+(d.sp?'，特殊關係或非一般交易':'')+(d.bad?'，備註寫有非自然身故':'');
@@ -289,7 +289,7 @@ function show(id){ // 換到某一張
   if(id==null&&draft){const d=draft;draft=null;load(d,null);track=true}else if(h&&id!==cur&&can(h))load(h.form,id);
   render()}
 
-const out=$('out'),roofEl=out.querySelector('.roof'),live=document.createElement('div'),more=document.createElement('div'),holder=document.createElement('div'),deck=document.createElement('div'),bar0=document.createElement('div'),bk=document.createElement('div'),list=document.createElement('ul'),tst=document.createElement('div');
+const out=$('out'),roofEl=out.querySelector('.roof'),live=document.createElement('div'),more=document.createElement('div'),past=document.createElement('div'),holder=document.createElement('div'),deck=document.createElement('div'),bar0=document.createElement('div'),bk=document.createElement('div'),list=document.createElement('ul'),tst=document.createElement('div');
 more.id='more';list.id='homes';holder.hidden=true;deck.id='deck';bar0.className='where';bk.className='bk';tst.id='toast';tst.hidden=true;tst.setAttribute('role','status');
 // 表格和下面的資料收成一張列表。電腦上表格在左邊，一直展開
 const wrap=(k,h,nodes)=>{const t=document.createElement('template');t.innerHTML=fold(k,h,'','');const d=t.content.firstChild;d.querySelector('.fb').append(...nodes);return d};
@@ -299,7 +299,7 @@ LF.replaceChildren(fd);info.id='info';info.className='folds';$('ctx').before(inf
 let fopen=true;fd.querySelector('summary').onclick=e=>{e.preventDefault();if(!wide.matches){fopen=!fd.open;fd.open=fopen}};
 const formFold=()=>{fd.open=wide.matches||fopen||!facts};wide.onchange=formFold; // 還沒算出來時一定展開，才看得到缺什麼
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');const askc=document.createElement('button');askc.type='button';askc.id='askc';askc.hidden=askc.disabled=true;askc.textContent='帶去問 Claude';
-live.append($('chk'),$('who'),$('say'),$('res'),askc);askc.onclick=()=>{if(!facts)return;flush();const c={E,A,...facts,id:homeId(seenNow),area:AR,note:readH().find(h=>h.id===cur)?.note||''};window.openAgent?openAgent(c):openBrief(briefText(c))};holder.append(live,more);
+live.append($('chk'),$('who'),$('say'),$('res'),askc);askc.onclick=()=>{if(!facts)return;flush();const c={E,A,...facts,id:homeId(seenNow),area:AR,note:readH().find(h=>h.id===cur)?.note||''};window.openAgent?openAgent(c):openBrief(briefText(c))};holder.append(live,past,more);
 bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button><button type="button" class="mode"></button>';
 bk.innerHTML='<button type="button">匯出備份</button><label>匯入備份<input type="file" accept=".json,application/json,text/plain"></label>';bk.hidden=location.hash!=='#backup'; // 平常不顯示，網址加 #backup 才有
 out.replaceChildren(bar0,deck,list,bk,holder);document.body.append(tst);
@@ -332,8 +332,8 @@ list.addEventListener('click',e=>{const li=e.target.closest('li');if(!li||Date.n
 list.addEventListener('keydown',e=>{if(!e.target.closest('.grip')||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const li=e.target.closest('li'),up=e.key==='ArrowUp',o=up?li.previousElementSibling:li.nextElementSibling;if(!o)return;up?o.before(li):o.after(li);const id=li.dataset.id;saveOrder();[...list.children].find(x=>x.dataset.id===id)?.querySelector('.grip').focus()});
 function slide(id){
   const el=document.createElement('div');el.className='sl';el.setAttribute('role','group');
-  el.innerHTML='<div class="tag"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del" aria-label="移除這間" title="移除這間"></button></div><div class="top"></div><div class="mine"><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea><div class="sum" hidden><b>凹凹的結論</b><p></p></div></div><div class="bot"></div></div>';
-  el.prepend(roofEl.cloneNode(true));const ta=el.querySelector('textarea'),s={el,ta,top:el.querySelector('.top'),bot:el.querySelector('.bot'),t:0},idOf=()=>[...slides].find(([,v])=>v===s)?.[0];
+  el.innerHTML='<div class="tag"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del" aria-label="移除這間" title="移除這間"></button></div><div class="top"></div><div class="mine"><div class="past"></div><div class="own"><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea><div class="sum" hidden><b>凹凹的結論</b><p></p></div></div></div><div class="bot"></div></div>';
+  el.prepend(roofEl.cloneNode(true));const ta=el.querySelector('textarea'),s={el,ta,top:el.querySelector('.top'),bot:el.querySelector('.bot'),past:el.querySelector('.past'),t:0},idOf=()=>[...slides].find(([,v])=>v===s)?.[0];
   s.grow=()=>{ta.style.height='auto';if(ta.scrollHeight)ta.style.height=ta.scrollHeight+2+'px'};
   s.save=()=>{if(!s.t)return;clearTimeout(s.t);s.t=0;mine(idOf(),{note:ta.value.trim()})};
   ta.oninput=()=>{s.grow();clearTimeout(s.t);s.t=setTimeout(s.save,400)};ta.onblur=s.save;
@@ -345,7 +345,7 @@ function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.
   return `<div class="who"><span class="cm">${h.name?`社區：<b>${esc(h.name)}</b>`:'社區：沒有資料'}</span>${esc(h.addr||'')}${h.floor?`，${esc(String(h.floor).split('/')[0])} 樓`:''}${h.ping?`，${esc(h.ping)} 坪`:''}${ageOf(h)?`，<em class="nb">${esc(ageOf(h))}</em>`:''}</div><div class="say">${verdict(o)}</div>${priceBar(o)}`}
 window.fuhSum=(id,t)=>{const h=readH().find(x=>x.id===id);if(h&&(h.sum||'')!==t)mine(id,{sum:t})}; // 對話視窗把凹凹的結論存到這一間
 function dress(id,h){ // 評價、註解和凹凹的結論
-  const s=slides.get(id);if(!s)return;s.el.querySelector('.mine').hidden=s.el.querySelector('.vote').hidden=!h;if(!h)return;
+  const s=slides.get(id);if(!s)return;s.el.querySelector('.own').hidden=s.el.querySelector('.vote').hidden=!h;if(!h)return;
   const sm=s.el.querySelector('.sum');sm.hidden=!h.sum;sm.lastChild.textContent=h.sum||'';
   s.el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',h.vote===+b.dataset.v));
   if(document.activeElement!==s.ta&&!s.t&&s.ta.value!==(h.note||'')){s.ta.value=h.note||''}s.grow()}
@@ -354,12 +354,12 @@ function render(){
   if(at!=null&&!by.has(at))at=cur!=null&&by.has(cur)?cur:null;
   const ids=[...(draft||cur==null&&(at==null||$('addr').value.trim())||!H.length?[null]:[]),...by.keys()];
   if(!ids.includes(at))at=ids[0];
-  for(const id of [...slides.keys()])if(!ids.includes(id)){const s=slides.get(id);if(s.el.contains(live))holder.append(live,more);s.el.remove();slides.delete(id)}
+  for(const id of [...slides.keys()])if(!ids.includes(id)){const s=slides.get(id);if(s.el.contains(live))holder.append(live,past,more);s.el.remove();slides.delete(id)}
   ids.forEach((id,i)=>{let s=slides.get(id);if(!s)slides.set(id,s=slide(id));if(deck.children[i]!==s.el)deck.insertBefore(s.el,deck.children[i]||null)});
   const host=cur,on=cur==null?!draft&&ids.includes(null):at===cur,H0=on?slides.get(host):null;
-  if(!H0&&live.parentElement!==holder)holder.append(live,more);
+  if(!H0&&live.parentElement!==holder)holder.append(live,past,more);
   for(const id of ids){const s=slides.get(id),h=by.get(id);
-    if(s===H0){if(live.parentElement!==s.top){s.top.replaceChildren(live);s.bot.replaceChildren(more)}}
+    if(s===H0){if(live.parentElement!==s.top){s.top.replaceChildren(live);s.past.replaceChildren(past);s.bot.replaceChildren(more)}}
     else if(!h){s.top.innerHTML=`<div class="who">${esc(draft?.addr||'')}</div><div class="say">還沒估完</div>`;s.bot.innerHTML=''}
     else{s.top.innerHTML=brief(h);s.bot.innerHTML=h.form?'':'<p class="mut">這間是之前估的，再放一次截圖，就能看完整分析。</p>'}
     s.el.setAttribute('aria-label',h?h.name||h.addr:'目前這間');s.el.inert=id!==at;dress(id,h)}
