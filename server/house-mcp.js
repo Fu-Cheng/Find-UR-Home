@@ -17,7 +17,7 @@ const str = (v, k, need) => { if (v == null || v === '') { if (need) throw Error
 function place(E, address) {
   let l = E.locate(address); if (!l) throw Error('看不懂這個地址');
   if (l.missing) throw Error(`找不到「${l.street}」${l.hint.length ? '，相近的有 ' + l.hint.join('、') : ''}`);
-  return l.no == null ? { ...E.mid(l.street), rough: true } : { ...l, rough: !l.exact };
+  return l.no == null ? { ...E.mid(l.street), rough: true, noDoor: true } : { ...l, rough: !l.exact };
 }
 const TOOLS = {
   estimate: {
@@ -30,7 +30,7 @@ const TOOLS = {
       if (pg < 6) throw Error('扣掉車位後不到 6 坪');
       const door = L.street + L.no, H = L.rough || !flat ? [] : E.history(door, { kc, fl, area: ping, npk, pa }), one = H.length === 1 ? H[0] : null; // 和估價頁一樣：確定是同一戶時，前次成交占一半權重
       const r = E.estimate({ x: L.x, y: L.y, kc, pg, fl: flat ? fl : null, tf, age, rm: num(a.rooms, 'rooms', 0, 12), npk, pre: false, lnd: num(a.land_ping, 'land_ping', 1, 200, !flat), ppe: pp, prior: one ? E.recent(door, one.deals[0], { kc, fl }) : null });
-      return { 合理總價萬: Math.round(r.mid), 範圍萬: [Math.round(r.lo), Math.round(r.hi)], 單價萬每坪_不含車位: +r.um.toFixed(1), 含車位價萬: Math.round(pp), 位置是概略的: !!L.rough, ...(L.no == null ? { 注意: '沒有門牌，只用路段中間的位置估，可能差好幾百萬，不能拿來議價。知道門牌就補上再查一次。' } : {}), 相似成交很少: !!r.thin };
+      return { 合理總價萬: Math.round(r.mid), 範圍萬: [Math.round(r.lo), Math.round(r.hi)], 單價萬每坪_不含車位: +r.um.toFixed(1), 含車位價萬: Math.round(pp), 位置是概略的: !!L.rough, ...(L.noDoor ? { 注意: '沒有門牌，只用路段中間的位置估，可能差好幾百萬，不能拿來議價。知道門牌就補上再查一次。' } : L.far ? { 注意: `找不到這個門牌，用 ${L.near} 號的位置估，距離較遠，只是粗估，不能拿來議價。請確認門牌。` } : {}), 相似成交很少: !!r.thin };
     }
   },
   search_deals: {
