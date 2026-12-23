@@ -317,19 +317,19 @@ list.addEventListener('click',e=>{const li=e.target.closest('li');if(!li||Date.n
 list.addEventListener('keydown',e=>{if(!e.target.closest('.grip')||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const li=e.target.closest('li'),up=e.key==='ArrowUp',o=up?li.previousElementSibling:li.nextElementSibling;if(!o)return;up?o.before(li):o.after(li);const id=li.dataset.id;saveOrder();[...list.children].find(x=>x.dataset.id===id)?.querySelector('.grip').focus()});
 function slide(id){
   const el=document.createElement('div');el.className='sl';el.setAttribute('role','group');
-  el.innerHTML='<div class="tag"><div class="top"></div><div class="mine"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button><button type="button" class="del">移除</button></div><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea></div><div class="bot"></div></div>';
+  el.innerHTML='<div class="tag"><button type="button" class="del" aria-label="移除這間" title="移除這間"></button><div class="top"></div><div class="mine"><div class="vote"><button type="button" data-v="1" aria-label="喜歡">👍</button><button type="button" data-v="-1" aria-label="不喜歡">👎</button></div><textarea rows="1" aria-label="我的註解" placeholder="寫註解"></textarea></div><div class="bot"></div></div>';
   el.prepend(roofEl.cloneNode(true));const ta=el.querySelector('textarea'),s={el,ta,top:el.querySelector('.top'),bot:el.querySelector('.bot'),t:0},idOf=()=>[...slides].find(([,v])=>v===s)?.[0];
   s.grow=()=>{ta.style.height='auto';if(ta.scrollHeight)ta.style.height=ta.scrollHeight+2+'px'};
   s.save=()=>{if(!s.t)return;clearTimeout(s.t);s.t=0;mine(idOf(),{note:ta.value.trim()})};
   ta.oninput=()=>{s.grow();clearTimeout(s.t);s.t=setTimeout(s.save,400)};ta.onblur=s.save;
   el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const id=idOf(),v=+b.dataset.v,h=readH().find(x=>x.id===id);mine(id,{vote:h?.vote===v?0:v})});
-  el.querySelector('.del').onclick=()=>remove(idOf());return s}
+  el.querySelector('.del').onclick=()=>{const eat=bites(el);if(remove(idOf()))eat()};return s}
 function mine(id,p){const H=readH(),h=H.find(x=>x.id===id);if(!h)return;Object.assign(h,p,{mt:new Date().toISOString()});if(writeH(H)){navigator.storage?.persist?.().catch(()=>{});dress(id,h)}}
 const ageOf=h=>h.form?.pre?'預售':h.form?.age!=null&&h.form.age!==''?`屋齡 ${h.form.age} 年`:'';
 function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.hi,pre};
   return `<div class="who"><span class="cm">${h.name?`社區：<b>${esc(h.name)}</b>`:'社區：沒有資料'}</span>${esc(h.addr||'')}${h.floor?`，${esc(String(h.floor).split('/')[0])} 樓`:''}${h.ping?`，${esc(h.ping)} 坪`:''}${ageOf(h)?`，<em class="nb">${esc(ageOf(h))}</em>`:''}</div><div class="say">${verdict(o)}</div>${priceBar(o)}`}
 function dress(id,h){ // 評價和註解
-  const s=slides.get(id);if(!s)return;s.el.querySelector('.mine').hidden=!h;if(!h)return;
+  const s=slides.get(id);if(!s)return;s.el.querySelector('.mine').hidden=s.el.querySelector('.del').hidden=!h;if(!h)return;
   s.el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',h.vote===+b.dataset.v));
   if(document.activeElement!==s.ta&&!s.t&&s.ta.value!==(h.note||'')){s.ta.value=h.note||''}s.grow()}
 function render(){
@@ -360,7 +360,34 @@ function leave(id){ // 這間的紀錄不在了：換到旁邊那間，沒有就
   const go=at===id?next[0]:null;if(go)at=go.id;else if(at===id)at=null;
   if(cur===id){if(go&&can(go))load(go.form,go.id);else load(BLANK(),null)}render()}
 function remove(id){flush();const H=readH(),i=H.findIndex(h=>h.id===id);if(i<0)return;const [h]=H.splice(i,1);if(!writeH(H))return;leave(id);
-  toast(`已移除「${h.name||h.addr||'這間'}」`,()=>{const H=readH();if(!H.some(x=>x.id===h.id)){H.push(h);if(!writeH(H))return}if(at===h.id)return;if(can(h)&&cur!==h.id)load(h.form,h.id);at=h.id;render()})}
+  toast(`已移除「${h.name||h.addr||'這間'}」`,()=>{document.getElementById('eat')?.remove();const H=readH();if(!H.some(x=>x.id===h.id)){H.push(h);if(!writeH(H))return}if(at===h.id)return;if(can(h)&&cur!==h.id)load(h.form,h.id);at=h.id;render()});return true}
+/* 移除時，凹凹從下面冒出來把卡片吃掉。只是動畫：紀錄在播放前就已經移除，也不擋操作 */
+const EATER=`<svg viewBox="0 0 260 230"><g class="all"><g stroke="#0d0f12" stroke-width="3" stroke-linejoin="round"><path d="M50 380V215c4-46 30-78 80-81 50 3 76 35 80 81v165z" fill="#17191d"/><path d="M92 380V230c0-40 14-70 38-74 24 4 38 34 38 74v150z" fill="#fbfaf6"/></g>
+<g class="head"><g stroke="#0d0f12" stroke-width="3" stroke-linejoin="round"><path d="M70 92 62 20c-1-8 6-11 12-6l46 40zM190 92l8-72c1-8-6-11-12-6l-46 40z" fill="#17191d"/><path d="M78 74 74 34l28 24zM182 74l4-40-28 24z" fill="#5a3a40" stroke="none"/><path d="M130 44c52 0 78 32 78 70 0 40-34 66-78 66s-78-26-78-66c0-38 26-70 78-70z" fill="#17191d"/><path d="M138 128c10-8 30-10 46-2 6 14 2 30-12 40-14 10-34 14-48 12 6-8 8-20 8-30zM122 72c4-8 12-10 16-4 2 6-2 14-8 16-5-2-9-6-8-12z" fill="#fbfaf6" stroke="none"/></g>
+<g class="eyes"><path d="M86 104c8-10 26-10 34 0-8 10-26 10-34 0zM140 104c8-10 26-10 34 0-8 10-26 10-34 0z" fill="#b5cf7f"/><ellipse cx="103" cy="104" rx="4" ry="8" fill="#0d0f12"/><ellipse cx="157" cy="104" rx="4" ry="8" fill="#0d0f12"/><circle cx="106" cy="101" r="1.8" fill="#fff"/><circle cx="160" cy="101" r="1.8" fill="#fff"/></g><path class="yum" d="M88 107c7-10 23-10 30 0M142 107c7-10 23-10 30 0" stroke="#b5cf7f" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g stroke-width="1.6" stroke-linecap="round"><path d="M96 140 50 132M96 146 48 150M98 151 56 166" stroke="#f3f1ea"/><path d="M164 140l46-8M164 146l48 4M162 151l42 15" stroke="#9aa0a6"/></g>
+<path d="M130 140c0 6-6 10-12 8M130 140c0 6 6 10 12 8" stroke="#55575c" stroke-width="2.4" fill="none" stroke-linecap="round"/><g class="maw"><path d="M100 142c10-5 50-5 60 0 4 22-10 36-30 36s-34-14-30-36z" fill="#7a1f2b" stroke="#0d0f12" stroke-width="3"/><path d="M112 168c6-9 30-9 36 0-8 10-28 10-36 0z" fill="#f08a94"/><path d="M107 141l5 12 6-12zM142 141l6 12 5-12z" fill="#fff"/></g><path d="M122 131h16l-8 9z" fill="#5a3a40"/></g></g>
+<g stroke="#0d0f12" stroke-width="3" fill="#fbfaf6"><path d="M66 236c-4-22 4-36 24-36s28 14 24 36zM146 236c-4-22 4-36 24-36s28 14 24 36z"/></g><path d="M84 218v9M96 218v9M164 218v9M176 218v9" stroke="#c9c4b8" stroke-width="2" stroke-linecap="round"/></svg>`;
+function bites(el){ // 先拍下卡片的樣子，回傳播放的函式
+  if(!el.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return()=>{};
+  const b=el.getBoundingClientRect(),y0=Math.max(b.top,0),w=b.width,h=Math.min(b.bottom,innerHeight)-y0,copy=el.cloneNode(true);if(h<80)return()=>{};
+  const t=el.querySelectorAll('textarea,input,select');copy.querySelectorAll('textarea,input,select').forEach((x,i)=>{x.value=t[i].value});copy.style.cssText=`width:${w}px;height:${b.height}px;margin-top:${b.top-y0}px`;
+  return async()=>{
+    document.getElementById('eat')?.remove();const cx=b.left+w/2,T=tst.getBoundingClientRect(),B=!tst.hidden&&cx>T.left&&cx<T.right?T.top+3:innerHeight,W=Math.min(280,w*.8),k=W/260;
+    const o=document.createElement('div');o.id='eat';o.inert=true;o.setAttribute('aria-hidden','true');o.style.height=B+'px';o.innerHTML=`<div class="dim"></div><div class="food"></div><div class="cat" style="left:${cx-W/2}px;width:${W}px;height:${W*230/260}px">${EATER}</div>`;document.body.append(o);
+    const q=c=>o.querySelector(c),food=q('.food'),cat=q('.cat'),all=q('.all'),maw=q('.maw'),head=q('.head');food.append(copy);food.style.cssText=`left:${b.left}px;top:${y0}px;width:${w}px;height:${h}px`;
+    const go=(e,f,duration,easing='ease-in-out')=>e.animate(f,{duration,easing,fill:'forwards'}).finished,E=B-188*k,s=Math.min(.62,Math.max(.2,(E-60)/h)),N=4,pos=H=>`translate(${cx-w*s/2-b.left}px,${E-H*s-y0}px) scale(${s})`;
+    try{
+      await Promise.all([go(q('.dim'),[{opacity:0},{opacity:1}],250),go(food,[{transform:'none'},{transform:pos(h)}],420),go(cat,[{transform:'translateY(105%)'},{transform:'none'}],420,'cubic-bezier(.2,1.3,.5,1)')]);
+      for(let i=1;i<=N;i++){
+        const H=h*(1-i/N),up=`translateY(-${i===N?70:58}px)`; // 張嘴撲上去、咬掉一截、縮回來
+        await Promise.all([go(all,[{transform:'none'},{transform:up}],130,'ease-in'),go(maw,[{transform:'scaleY(0)'},{transform:'scaleY(1.15)'}],110)]);
+        if(i===N)food.style.visibility='hidden';else{const r=w/5;for(const p of ['mask','webkitMask'])food.style[p]=`radial-gradient(circle ${r}px at 50% 100%,#0000 97%,#000) ${w*(i%2?.5:.32)-r}px 0/${r*2}px ${H}px repeat-x`}
+        for(let c=0;c<5;c++){const d=document.createElement('i'),z=5+c%3*3;d.style.cssText=`left:${cx}px;top:${E}px;width:${z}px;height:${z}px`;o.append(d);go(d,[{transform:'none',opacity:1},{transform:`translate(${(c-2)*34+(i%2?9:-9)}px,${-34+c%2*22}px) rotate(120deg)`,opacity:1,offset:.45},{transform:`translate(${(c-2)*46}px,70px) rotate(300deg)`,opacity:0}],480,'ease-out').catch(()=>{})}
+        await Promise.all([go(maw,[{transform:'scaleY(1.15)'},{transform:'scaleY(0)'}],70),go(all,[{transform:up},{transform:'none'}],150,'ease-out'),i<N&&go(food,[{transform:pos(h*(1-(i-1)/N))},{transform:pos(H)}],170)])}
+      o.classList.add('full');await go(head,[0,1,0,1,0].map(v=>({transform:v?'scale(1.05,.93)':'none'})),620);
+      await Promise.all([go(q('.dim'),[{opacity:1},{opacity:0}],240),go(cat,[{transform:'none'},{transform:'translateY(105%)'}],240,'ease-in')])}catch{}
+    o.remove()}}
 function ext(){if(cur!=null&&!readH().some(h=>h.id===cur)){track=false;clearTimeout(tm);tm=0;leave(cur)}else render()}
 addEventListener('storage',e=>{if(e.key===HOMES)ext()});addEventListener('pageshow',e=>{if(e.persisted)ext()});addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 // 備份：一個 JSON 檔。匯入只會新增或更新，不會刪掉現有的
