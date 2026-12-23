@@ -21,20 +21,27 @@ function opening(c){
 const ASK=['上網查社區、建商和附近新聞','這間怎麼開口議價','看屋要確認哪些事','同樣預算附近還能買什麼'];
 let d,now=null,poll=0,seq=0;
 const $q=s=>d.querySelector(s);
-async function api(p,b){const r=await fetch('/api/agent/'+p,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({id:now.id,...b})});
+async function api(p,b){const r=await fetch('/api/agent/'+p,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',signal:AbortSignal.timeout?.(20000),body:JSON.stringify({id:now.id,...b})}).catch(()=>{throw Error('連不上你的 Mac，請確認它開著。')});
   if(r.status===401)location.reload();const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.msg||'連不上你的 Mac，請確認它開著。');return j}
 function build(){
   d=E$('dialog');d.id='agent';d.setAttribute('aria-labelledby','agh');
   d.innerHTML='<div class="bh"><img src="../img/aoao-peek.svg" alt="" width="68" height="60"><div><h2 id="agh">凹凹</h2><p></p></div><button type="button" class="clr">清除</button><button type="button" class="x" aria-label="關閉">✕</button></div><div class="log" role="log" tabindex="0"></div><p class="er" role="alert" hidden></p><div class="sug"></div><form><textarea rows="1" maxlength="2000" aria-label="問凹凹" placeholder="問凹凹這間的事" enterkeyhint="send"></textarea><button type="submit">送出</button></form><p class="mut">AI 會出錯，下決定前請再確認。問題和這間的資料會送到你的 Claude。</p>';
   document.body.append(d);const ta=$q('textarea');
-  $q('.x').onclick=()=>d.close();d.onclose=()=>{clearTimeout(poll);seq++};
+  $q('.x').onclick=()=>d.close();d.onclose=()=>{clearTimeout(poll);poll=0;seq++};
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(140,ta.scrollHeight+2)+'px'};ta.oninput=grow;
   ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$q('form').requestSubmit()}};
   $q('form').onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(t)send(t)};
   for(const t of ASK){const b=E$('button','',t);b.type='button';b.onclick=()=>send(t);$q('.sug').append(b)}
   let sure=0;$q('.clr').onclick=async e=>{const b=e.target;if(!sure){b.textContent='確定清除？';sure=setTimeout(()=>{sure=0;b.textContent='清除'},4000);return}clearTimeout(sure);sure=0;b.textContent='清除';try{show({...await api('clear'),cleared:true})}catch(x){err(x.message)}};
-  // iPhone 鍵盤打開時，視窗跟著可見範圍縮短，輸入框才不會被蓋住
-  const fit=()=>{const v=visualViewport;d.style.setProperty('--vh',v.height+'px');d.style.setProperty('--vt',v.offsetTop+'px')};if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);fit()}
+  // iPhone 鍵盤打開時，視窗跟著可見範圍縮短，輸入框才不會被蓋住。
+  // 鍵盤收起後，iPhone 有時不更新可見範圍的高度，也不一定通知，所以沒在打字時一律用整個畫面的高度，視窗開著時也定時核對
+  const v=window.visualViewport;let left=0,fits=0;
+  const fit=()=>{if(v.scale>1.01)return;const typing=document.activeElement===ta||Date.now()-left<150,S=(k,x)=>{if(d.style.getPropertyValue(k)!==x)d.style.setProperty(k,x)}; // 剛離開輸入框先不動，免得「送出」在手指下移位
+    S('--vh',typing?v.height+'px':'100dvh');S('--vt',Math.max(0,v.offsetTop)+'px')};
+  if(v){v.addEventListener('resize',fit);v.addEventListener('scroll',fit);ta.addEventListener('focus',fit);
+    ta.addEventListener('blur',()=>{left=Date.now();setTimeout(fit,160);setTimeout(()=>{if(document.activeElement!==ta&&v.scale<=1.01&&v.offsetTop>0)scrollTo(scrollX,scrollY);fit()},450)});
+    d.fit=()=>{clearInterval(fits);fit();fits=setInterval(fit,300)};d.addEventListener('close',()=>clearInterval(fits))}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&d.open&&poll){clearTimeout(poll);tick(seq,0)}}); // 切回來時馬上接上回答
   d.grow=grow}
 const err=t=>{const e=$q('.er');e.hidden=!t;e.textContent=t||''};
 let drawn='';
@@ -49,8 +56,8 @@ function show(s){
   err(s.busy?'':s.err);if(s.err&&!s.busy&&!$q('textarea').value){$q('textarea').value=s.q||'';d.grow()}
   if(end||s.jump)log.scrollTop=log.scrollHeight;
   if(!s.busy&&s.sum!=null&&(s.sum||s.cleared))window.fuhSum?.(now.id,s.sum); // 結論放進卡片的筆記
-  clearTimeout(poll);if(s.busy){const n=seq;poll=setTimeout(()=>tick(n,0),700)}}
-async function tick(n,bad){try{const s=await api('state');if(n===seq)show(s)}catch(x){if(n!==seq)return;if(bad>4)err(x.message);poll=setTimeout(()=>tick(n,bad+1),Math.min(8000,1500*(bad+1)))}} // 斷線就慢慢重試，回答會在 Mac 上繼續
+  clearTimeout(poll);poll=0;if(s.busy){const n=seq;poll=setTimeout(()=>tick(n,0),700)}}
+async function tick(n,bad){poll=0;try{const s=await api('state');if(n===seq)show(s)}catch(x){if(n!==seq)return;if(bad>4)err(x.message);poll=setTimeout(()=>tick(n,bad+1),Math.min(8000,1500*(bad+1)))}} // 斷線就慢慢重試，回答會在 Mac 上繼續
 async function send(t){
   const ta=$q('textarea');if($q('[type=submit]').disabled)return;err('');$q('[type=submit]').disabled=true;const n=seq;
   try{const s=await api('ask',{q:t,area:now.area,facts:now.facts,open:now.open});if(n!==seq)return;if(ta.value.trim()===t){ta.value='';d.grow()}s.jump=true;show(s)}
@@ -68,7 +75,7 @@ window.lookRow=h=>{const L=h.look,n=t=>t?t.split('\n').length:0;
 const factsOf=c=>(briefText(c)+(c.seen?.length?`\n\n【截圖上另外寫的】\n- ${c.seen.join('\n- ')}`:'')).slice(0,12000);
 window.openAgent=async c=>{
   if(!d)build();seq++;const n=seq;now={id:c.id,area:c.area,facts:(factsOf(c)+(c.look?`\n\n【你之前上網查到的】\n${c.look.found||'沒有查到'}\n還缺：\n${c.look.miss||'沒有'}`:'')).slice(0,12000),open:opening(c)};
-  $q('.bh p').textContent=c.name||`${c.L.street}${c.L.no&&!c.q.far?c.L.no+'號':''}`;$q('textarea').value='';drawn='';$q('.log').replaceChildren();show({msgs:[],busy:false});$q('.log').scrollTop=0;d.showModal();$q('.log').focus();
+  $q('.bh p').textContent=c.name||`${c.L.street}${c.L.no&&!c.q.far?c.L.no+'號':''}`;$q('textarea').value='';drawn='';$q('.log').replaceChildren();show({msgs:[],busy:false});$q('.log').scrollTop=0;d.showModal();d.fit?.();$q('.log').focus();
   try{const s=await api('state');if(n===seq){s.jump=s.msgs.length>0||s.busy;show(s)}}catch(x){if(n===seq)err(x.message)}};
 const b=document.getElementById('askc');if(b)b.textContent='跟凹凹聊這間';
 for(const id of window.fuhReady())waiting.add(id);watch();
