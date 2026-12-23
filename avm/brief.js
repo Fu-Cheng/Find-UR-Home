@@ -23,6 +23,7 @@ function briefText({E,A,L,q,r,pp,ppGiven,one,H,sure,name,guess,note},now=new Dat
   sec('物件',[`${q.pre?'預售屋，':''}${KINDS[q.kc]}，${flat?`${q.fl}/${q.tf} 樓`:`共 ${q.tf} 層`}${q.pre?'':`，屋齡 ${q.age} 年`}${q.rm?`，${q.rm} 房`:''}`,
     `權狀 ${q.area} 坪${flat&&q.npk?`，含 ${q.npk} 個車位；扣掉車位約 ${q.pg.toFixed(1)} 坪。車位價 ${wan(pp)}${ppGiven?'':'（用附近行情推估）'}`:''}`,
     `估價單價 ${r.um.toFixed(1)} 萬／坪${flat?'，不含車位':''}`,
+    r.fit&&`我選的屋況：${r.fit.name}，上面的合理價已經${Math.round(r.fit.d)?`${r.fit.d>0?'加':'扣'} ${wan(Math.abs(r.fit.d))}（粗估，沒有成交資料能驗證），沒算屋況是 ${wan(r.fit.mid0)}`:'照這個屋況算，不加不減'}。估價工具另外算的數字不含屋況`,
     guess&&'社區名稱是用門牌推測的，不是物件頁寫的',q.far&&'不知道是哪一棟，只用路段中間的位置估，結果較不準',!q.far&&!sure&&'門牌是用樓層和坪數推測的，要用謄本確認',
     r.thin&&'附近相似的成交很少，估價較不準',note&&`我的註解：${note.replace(/\s*\n\s*/g,'；')}`]);
   const list=d=>`${d.d} 成交 ${wan(d.t)}${marks(d)}`;
@@ -37,7 +38,7 @@ function briefText({E,A,L,q,r,pp,ppGiven,one,H,sure,name,guess,note},now=new Dat
   const N=E.nuisance(L.x,L.y),F=c?E.flagged(c,one):[],V=E.events(L.street)||[];
   sec('要留意',[...N.map(g=>`${NUIS[g.c]}${g.n&&g.n!==NUIS[g.c]?`（${g.n}）`:''}：直線約 ${meters(g.km)}`),one?.deals.some(d=>d.bad)&&'這一戶的實價登錄備註寫有非自然身故',
     ...F.map(f=>`同社區 ${f.door}號${f.fl?` ${f.fl} 樓`:''}在 ${f.d} 成交時，登錄備註寫有非自然身故`),...V.map(e=>`${e[1]} 同一條路有${e[2]}死亡的新聞，不確定是不是這個社區（${e[3]}）`),
-    '這份資料沒有快速道路、淹水、屋況、漏水和管理費，還要另外查']);
+    `這份資料沒有快速道路、淹水、${r.fit?'':'屋況、'}漏水和管理費，還要另外查`]);
   const b=q.far||q.pre?null:E.builder(L,q);
   if(b)sec('建商和營造廠',[b.dev&&(b.trust?`使用執照登記在${b.dev}名下，是信託或融資的登記人，查不到實際建商`:`建商：${b.dev}`),b.con&&`營造廠：${b.con}${b.grade?`，${b.grade}等`:''}`,!b.exact&&'依位置、樓高和年份對到的執照，不是同門牌']);
   if(last&&months(last.d,now)<=24&&!last.pre&&!last.sp&&sure)out.push('屋主兩年內才買進，記得確認轉手原因，以及房地合一稅會不會影響屋主的底價。');
