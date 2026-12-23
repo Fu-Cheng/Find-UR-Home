@@ -46,6 +46,8 @@
     d.lastChild.title = '登出 ' + me.user.username;
     d.lastChild.style.cssText = 'width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#17607aee;color:#fff;cursor:pointer';
     d.lastChild.onclick = function () { flush(); fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).finally(function () { location.replace('/login/') }) };
+    var mx = document.querySelector('#hmenu .mx'); // maps: inside the ☰ menu, so it never covers the map or the panel
+    if (mx) { d.style.cssText = ''; mx.appendChild(d); return }
     var nav = document.querySelector('header nav');
     if (nav) { nav.style.display = 'flex'; nav.style.gap = '8px'; d.style.cssText = ''; d.lastChild.style.background = '#fff2'; nav.appendChild(d) }
     else document.body.appendChild(d);

@@ -186,3 +186,5 @@ body.touch #stick{display:block}
 #hmenu li.drag{background:#fff8e1;box-shadow:0 4px 14px #0002;border-radius:10px}
 
 .hp .vt .sv{grid-column:1/-1;display:block;min-height:1em;font-size:11px;color:#3a8a4a;text-align:right;margin-top:2px}
+@media (min-width:761px){#chips,#top{pointer-events:none}#chips>*,#top>*{pointer-events:auto}} /* empty parts of the chip row must not block popups under it */
+#hmenu .mx{margin-left:auto;margin-right:8px}#hmenu .mx button{width:36px!important;height:36px!important;background:#f2f3f6!important;color:#1d2330!important}#hmenu .mx svg{width:18px;height:18px}
