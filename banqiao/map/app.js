@@ -362,10 +362,15 @@ const HK='fuh.homes.v1',homeL=L.layerGroup().addTo(map);let homes=[],undo=null,u
 const wan=v=>v==null||v===''||isNaN(v)?'':Math.round(+v).toLocaleString('zh-TW')+' 萬';
 function readHomes(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function writeHomes(a){try{localStorage.setItem(HK,JSON.stringify(a))}catch(e){}}  // an empty list stays as [], never removed
-function homePopup(h){const gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*100):null;
+// 每坪單價，跟估價頁同算法：估價單價 = 估價頁存的 unit；開價單價 = (開價−車位價)/(坪數−車位坪數) = unit + (開價−估價)/(坪數−車位坪數)
+function homeUnit(h){const f=h.form||{},unit=+h.unit,ping=+h.ping;if(!(unit>0)||!(ping>0))return{};
+  const flat=String(f.kc??'1')!=='3',npk=+f.npk||0,pa=flat&&npk?(f.pa!==''&&f.pa!=null&&isFinite(+f.pa)?+f.pa:9.5*npk):0,pg=ping-pa;
+  const r={flat,est:unit.toFixed(1)};if(h.price&&h.est&&pg>=6){const a=unit+(h.price-h.est)/pg;if(a>0)r.ask=a.toFixed(1)}return r}
+function homePopup(h){const u=homeUnit(h),gap=h.price&&h.est?Math.round((h.price-h.est)/h.est*100):null;
   return `<div class="hp"><b>${esc(h.name||h.addr||'查過的物件')}</b>${h.approx?' <span class="ap">約略位置</span>':''}<br>`+
   `<span class="mu">${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':'',homeAge(h)].filter(Boolean).join(' · '))}</span>`+
-  `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b></div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
+  `<div class="hv"><div><small>開價</small><b>${wan(h.price)||'—'}</b>${u.ask?`<small>每坪 ${u.ask} 萬</small>`:''}</div><div><small>估價</small><b>${wan(h.est)||'—'}</b>${u.est?`<small>每坪 ${u.est} 萬</small>`:''}${h.lo&&h.hi?`<small>${wan(h.lo)}–${wan(h.hi)}</small>`:''}</div></div>`+
+  (u.est?`<div class="mu" style="font-size:11px">單價${u.flat?'不含車位':'含土地'}，和估價頁一樣算法</div>`:'')+
   (gap!=null?`<div class="gap ${gap>0?'hi':'lo'}">開價${gap>0?'比估價高 ':'比估價低 '}${Math.abs(gap)}%</div>`:'')+
   `<span class="mu">${h.t?esc(new Date(h.t).toLocaleDateString('zh-TW'))+' 估價':''}</span>`+
   `<div class="vt" data-id="${esc(h.id)}"><button type="button" class="up${h.vote===1?' on':''}" aria-label="喜歡">👍</button><button type="button" class="dn${h.vote===-1?' on':''}" aria-label="不喜歡">👎</button>`+
