@@ -31,13 +31,13 @@ const SUB={substation:'變電所',tower:'高壓電塔',fire:'消防隊',police:'
 // The district. Banqiao by default; another district's page (wanhua/map/) sets window.MAPAREA before loading this file
 // and keeps its own data/ folder next to its index.html.
 const AREA=Object.assign({key:'banqiao',town:'板橋區',outline:'data/banqiao.json',me:'fuhMe',
-  start:[25.0145,121.462993],view:[25.012,121.462],bounds:[[24.9721,121.4244],[25.0398,121.489]],
+  start:[25.0145,121.462993],view:[25.012,121.462],mrt:'data/mrt.json',bounds:[[24.9721,121.4244],[25.0398,121.489]],
   s591:'regionid=3&section=26',sinyi:'NewTaipei-city/220-zip',yungching:'新北市-板橋區',
   stations:[
   ['BL05','亞東醫院',24.998261,121.452532],['BL06','府中',25.00877,121.459281],['BL07','板橋',25.0145,121.462993],
   ['BL08','新埔',25.023461,121.468308],['BL09','江子翠',25.030424,121.472777],
-  ['Y15','板新',25.014475,121.472369],['Y16','板橋',25.015542,121.464619],['Y17','新埔民生',25.026152,121.466694]],
-  origins:[{n:'捷運海山站',k:'板南線',lat:24.985318,lng:121.448786},{n:'捷運中原站',k:'環狀線',lat:25.008178,lng:121.484274},
+  ['Y14','中原',25.008178,121.484274],['Y15','板新',25.014475,121.472369],['Y16','板橋',25.015542,121.464619],['Y17','新埔民生',25.026152,121.466694]],
+  origins:[{n:'捷運海山站',k:'板南線',lat:24.985318,lng:121.448786},
   {n:'板橋車站',k:'台鐵・高鐵',lat:25.01376,lng:121.4642},{n:'浮洲車站',k:'台鐵',lat:25.004192,lng:121.444762}]},window.MAPAREA);
 const STATIONS=AREA.stations;
 const LINE={Y:['環狀線','#f5c400'],G:['松山新店線','#008659'],R:['淡水信義線','#e3002c'],O:['中和新蘆線','#d98200'],BR:['文湖線','#a56b1c'],BL:['板南線','#0070bd']},lineOf=c=>LINE[c.replace(/\d+/,'')]||LINE.BL,lineC=c=>lineOf(c)[1];
@@ -119,6 +119,11 @@ function build(){
     L.marker([lat,lng],{icon:ic,title:it.n,zIndexOffset:500}).bindPopup(()=>popup(it)).addTo(layers.mrt);
   }
   // 板橋車站 (台鐵・高鐵) shares the BL07 station
+  // MRT lines (traced from Overture subway tracks, tools/mrt.py): always shown, under the markers
+  if(AREA.mrt)fetch(AREA.mrt).then(r=>r.ok?r.json():null).then(M=>{if(!M)return;if(!map.getPane('lines')){map.createPane('lines').style.zIndex=380;map.getPane('lines').style.pointerEvents='none'}
+    for(const k in M){const c=LINE[k]?LINE[k][1]:'#888';const ll=M[k].map(([x,y])=>[y,x]);
+      L.polyline(ll,{pane:'lines',color:'#fff',weight:9,opacity:.85,interactive:false}).addTo(map);
+      L.polyline(ll,{pane:'lines',color:c,weight:5,opacity:.95,interactive:false}).addTo(map)}}).catch(()=>{});
   chips();zoomShow();
 }
 
