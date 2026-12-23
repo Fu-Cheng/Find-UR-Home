@@ -224,7 +224,7 @@ function unitDoor(q){ // 社區頁的門牌不一定是這一戶的：同社區�
   const l=E?.locate(q.address);if(!l||l.missing||l.no==null||!q.total)return;const k={kc:+q.type,fl:+q.floor||null,tf:+q.floors||null,area:+q.total,age:q.age===''?null:+q.age},S=new Set([l.street+l.no,...(E.doorsNamed(q.community||'')),...(E.ready.comm?E.community(l,k).doors:[])]);
   const H=E.onRoad(l.street,k).filter(h=>S.has(h.door));if(H.length&&!H.some(h=>h.door===l.street+l.no))q.address=l.street}
 let late=null;const named=()=>{const q=late;late=null;if(q&&!$('addr').value.trim()&&shotName===q.community){q.wait=1;byName(q);if(q.address)fill(q)}};
-let shot=null; // 剛放的截圖：存進紀錄後，讓凹凹自動查一輪
+let shot=null; // 剛放的截圖上另外寫了什麼，存進紀錄，凹凹查的時候才不會當成缺的
 function fill(q){typed=null;shot={seen:(q.seen||[]).map(String).slice(0,5)};shotName=q.community||'';
   if(!q.address&&q.community)byName(q);
   if(q.commAddr)unitDoor(q);
@@ -269,15 +269,13 @@ const later=()=>{clearTimeout(tm);tm=setTimeout(keep,700)},flush=()=>{if(tm)keep
 function keep(){
   clearTimeout(tm);tm=0;const n=seenNow;if(!n||!track)return;const id=homeId(n),r1=v=>Math.round(v*10)/10,H=readH(),old=cur&&cur!==id?H.find(h=>h.id===cur):null,i=H.findIndex(h=>h.id===id),was=H[i];
   const h={...old,...was,id,area:AR,lat:+n.L.y.toFixed(6),lng:+n.L.x.toFixed(6),approx:!n.sure||n.L.exact===false,addr:homeAddr(n),name:n.name||'',floor:n.fl?`${n.fl}/${n.tf}`:'',ping:n.area,price:n.ask??null,est:Math.round(n.mid),lo:Math.round(n.lo),hi:Math.round(n.hi),unit:r1(n.um),t:new Date().toISOString(),url:was?.url||old?.url||'',form:formOf()};
-  if(shot){if(!h.look&&!h.lookId)h.want=1;if(shot.seen.length)h.seen=shot.seen;shot=null}
+  if(shot){if(shot.seen.length)h.seen=shot.seen;shot=null}
   if(old){h.vote=was?.vote||old.vote||0;h.note=[...new Set([was?.note,old.note].filter(Boolean))].join('\n');h.sum=was?.sum||old.sum||''}
   if(i<0)H.push(h);else H[i]=h;if(old)H.splice(H.indexOf(old),1);
   if(!writeH(H))return;
   if(cur!==id&&!slides.has(id)&&slides.has(cur)&&!(cur==null&&draft)){slides.set(id,slides.get(cur));slides.delete(cur)}
-  if(at===cur)at=id;cur=id;saveState();render();lookSoon()}
-let lt=0;const lookSoon=()=>{clearTimeout(lt);lt=setTimeout(autoLook,5000)}; // 等欄位改完、資料載完再查
-function autoLook(){const h=cur!=null&&readH().find(x=>x.id===cur);if(!h?.want||h.lookId||!window.startLook||askc.disabled||!facts||left.includes('address')||facts.q.far&&!facts.name)return;look(h.id)}
-function look(id){if(!facts||cur!==id)return;startLook(ctx());const H=readH(),h=H.find(x=>x.id===id);if(!h)return;h.lookId??=id;delete h.want;writeH(H);dress(id,h)}
+  if(at===cur)at=id;cur=id;saveState();render()}
+function look(id){if(!facts||cur!==id)return;if(askc.disabled)return toast('資料還在載入，等一下再按。');startLook(ctx());const H=readH(),h=H.find(x=>x.id===id);if(!h)return;h.lookId??=id;writeH(H);dress(id,h)}
 function adopt(){ // 重新整理後，表格裡的這間如果有紀錄就接上
   if(cur!=null||track||!seenNow)return;const id=homeId(seenNow),H=readH(),h=H.find(x=>x.id===id);if(!h)return;
   if(!h.form){h.form=formOf();writeH(H)}if(at==null||at===id)at=id;cur=id;saveState();render()}
@@ -348,15 +346,15 @@ function mine(id,p){const H=readH(),h=H.find(x=>x.id===id);if(!h)return;Object.a
 const ageOf=h=>h.form?.pre?'預售':h.form?.age!=null&&h.form.age!==''?`屋齡 ${h.form.age} 年`:'';
 function brief(h){const pre=!!h.form?.pre,o={ask:h.price,mid:h.est,lo:h.lo,hi:h.hi,pre};
   return `<div class="who"><span class="cm">${h.name?`社區：<b>${esc(h.name)}</b>`:'社區：沒有資料'}</span>${esc(h.addr||'')}${h.floor?`，${esc(String(h.floor).split('/')[0])} 樓`:''}${h.ping?`，${esc(h.ping)} 坪`:''}${ageOf(h)?`，<em class="nb">${esc(ageOf(h))}</em>`:''}</div><div class="say">${verdict(o)}</div>${priceBar(o)}`}
-// 凹凹自動查到的，由對話程式（agent.js）送回來存進這一間；條件改過、紀錄換了名字也找得到
+// 按了「上網查這間」才會查。查到的由對話程式（agent.js）送回來存進這一間；條件改過、紀錄換了名字也找得到
 window.fuhLook=(id,v)=>{const H=readH(),h=H.find(x=>x.lookId===id);if(!h)return;if(v)h.look=v;else delete h.lookId;if(writeH(H))dress(h.id,h)};
-window.fuhReady=()=>{for(const h of readH())if(slides.has(h.id))dress(h.id,h);lookSoon();return readH().filter(h=>h.lookId&&!h.look).map(h=>h.lookId)};
+window.fuhReady=()=>{for(const h of readH())if(slides.has(h.id))dress(h.id,h);return readH().filter(h=>h.lookId&&!h.look).map(h=>h.lookId)};
 document.addEventListener('click',e=>{if(e.target.closest('.golook')){flush();look(cur)}});
 window.fuhSum=(id,t)=>{const h=readH().find(x=>x.id===id);if(h&&(h.sum||'')!==t)mine(id,{sum:t})}; // 對話視窗把凹凹的結論存到這一間
 function dress(id,h){ // 評價、註解和凹凹的結論
   const s=slides.get(id);if(!s)return;s.el.querySelector('.own').hidden=s.el.querySelector('.vote').hidden=!h;if(!h){s.lk=s.el.querySelector('.look').innerHTML='';return}
   const sm=s.el.querySelector('.sum');sm.hidden=!h.sum;sm.lastChild.textContent=h.sum||'';
-  const lk=s.el.querySelector('.look'),row=window.lookRow?.(h),html=row?fold('look','凹凹查到的',row[0],row[1]):'';if(s.lk!==html){s.lk=html;lk.innerHTML=html}
+  const lk=s.el.querySelector('.look'),row=window.lookRow?.(h),html=!row?'':typeof row==='string'?row:fold('look','凹凹查到的',row[0],row[1]);if(s.lk!==html){s.lk=html;lk.innerHTML=html}
   s.el.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',h.vote===+b.dataset.v));
   if(document.activeElement!==s.ta&&!s.t&&s.ta.value!==(h.note||'')){s.ta.value=h.note||''}s.grow()}
 function render(){
@@ -452,5 +450,5 @@ function start(){ // 網址指定的那一間 → 上次停在的那間 → 這�
 start();render();if(readH().length)navigator.storage?.persist?.().catch(()=>{});addEventListener('hashchange',()=>{bk.hidden=location.hash!=='#backup';const m=location.hash.match(/^#home=(.+)/);if(!m)return;let id;try{id=decodeURIComponent(m[1])}catch{return}history.replaceState(null,'',location.pathname+location.search);if(newest(readH()).some(h=>h.id===id)){listing=false;render();show(id);out.scrollIntoView()}});
 let got=0;const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),ch=[];for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('say').textContent=`載入成交資料… ${(got/1e6).toFixed(1)} / 2.5 MB`}return JSON.parse(await new Blob(ch).text())};
 Promise.all(['data/cfg.json','data/deals.json','data/trees.json','data/addr.json'].map(get)).then(([cfg,deals,trees,addr])=>{E=makeEngine({cfg,deals,trees,addr});let h=null;try{h=JSON.parse(localStorage.getItem('avm-handoff'));localStorage.removeItem('avm-handoff')}catch{}if(h&&h.city===A.town){if(h.form){for(const i of IDS)if(CK.includes(i))$(i).checked=!!h.form[i];else $(i).value=h.form[i]??'';again();changed();render()}else fill(h);note(`這間在${A.town}，已自動換過來。`)}else calc();
-  let wait=7;const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x)).finally(()=>{askc.disabled=--wait>0;if(!askc.disabled)lookSoon()});more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
+  let wait=7;const more=(f,set)=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()}).then(d=>{set(d);calc()}).catch(x=>console.error(x)).finally(()=>{askc.disabled=--wait>0});more('route.json',E.setRoute);more('extra.json',E.setExtra);more('hist.json',E.setHist);more('comm.json',E.setComm);more('pre.json',E.setPre);more('ev.json',E.setEv);more('name.json',d=>{E.setNames(d);setTimeout(named)})}).catch(()=>fail('資料沒有載入成功，請重新整理頁面。'));
 }

@@ -1,4 +1,4 @@
-// 檢查線上房仲在這台電腦能不能用：node server/agent-check.js（真的問四題、自動查一間，會用到一點 Claude 用量）
+// 檢查線上房仲在這台電腦能不能用：node server/agent-check.js（真的問四題、上網查一間，會用到一點 Claude 用量）
 // 資料放在用完就刪的暫存資料夾，不會動到帳號、對話和每天的題數，也不用登入網頁。
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -18,7 +18,7 @@ const Q = [['估價工具', '用 estimate 查同一棟換成 10 樓、其他條�
   const lk = (async () => { // 和下面的題目同時跑，省時間
     const id = '自動查', t0 = Date.now(); let v = await call('look', { id, facts: facts + '社區名稱：高妍植。' }); while (v.looking) { await new Promise(r => setTimeout(r, 1000)); v = await call('state', { id }) }
     const good = !!v.look?.found && !v.lookErr; if (!good) bad++;
-    return `${good ? '通過' : '失敗'}：放截圖後自動查一輪（${Math.round((Date.now() - t0) / 1000)} 秒）\n${v.lookErr || ''}${v.look ? `${v.look.found}\n還缺：\n${v.look.miss}` : ''}\n用量 ${JSON.stringify(v.lookUse)}\n`;
+    return `${good ? '通過' : '失敗'}：上網查一間（${Math.round((Date.now() - t0) / 1000)} 秒）\n${v.lookErr || ''}${v.look ? `${v.look.found}\n還缺：\n${v.look.miss}` : ''}\n用量 ${JSON.stringify(v.lookUse)}\n`;
   })();
   for (const [name, q, ok] of Q) {
     const id = name, t0 = Date.now(); let v = await call('ask', { id, area: 'banqiao', facts, q });
