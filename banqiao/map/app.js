@@ -379,9 +379,10 @@ $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.so
   $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
 // FC: choosing a home moves the person straight there (no walking) and the panel shows that home's surroundings
 function selectHome(h){S.path=null;S.follow=false;if(!S.me||S.me.distanceTo([h.lat,h.lng])>5)startAt([h.lat,h.lng]);
-  if(mobile())peek(true);if(h._m.isPopupOpen())return;const o=h._m.getPopup().options,pp=popPad();o.autoPanPaddingTopLeft=pp[0];o.autoPanPaddingBottomRight=pp[1];h._m.openPopup()}
+  if(mobile())peek(true);if(h._m.isPopupOpen())return;const o=h._m.getPopup().options,pp=popPad();o.autoPanPaddingTopLeft=pp[0];o.autoPanPaddingBottomRight=pp[1];
+  o.maxHeight=Math.max(220,innerHeight-pp[0][1]-pp[1][1]-60);h._m.openPopup()}  // taller than the free space: scroll inside the popup
 // keep a popup clear of the chips on top and, on wide screens, of the side panel
-function popPad(){const c=$('#chips'),t=c?c.getBoundingClientRect().bottom:120,wide=innerWidth>760,sh=$('#sheet');return [[10,Math.round(t)+10],[wide?sh.offsetWidth+30:10,wide?30:sh.offsetHeight+14]]}  // re-opening an open popup re-renders it and drops the 👍👎/note wiring
+function popPad(){const c=$('#chips'),t=c?c.getBoundingClientRect().bottom:120,wide=innerWidth>760,sh=$('#sheet');return [[10,Math.round(t)+10],[wide?sh.offsetWidth+30:10,wide?30:(mobile()?sheetH()[0]:sh.offsetHeight)+14]]}  // re-opening an open popup re-renders it and drops the 👍👎/note wiring
 // 屋齡：估價頁存的表單裡有；預售屋顯示「預售」
 const homeAge=h=>{const f=h.form||{};if(f.pre===true||f.pre==='true'||h.pre)return'預售';const a=h.age??f.age;return a===''||a==null||!isFinite(+a)?'':'屋齡 '+(+(+a).toFixed(1))+' 年'};
 // 左上角回到這一區的估價頁（FC：從地圖退不回估房價）
