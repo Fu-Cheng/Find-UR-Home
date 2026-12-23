@@ -377,7 +377,7 @@ function removeHome(id){const all=readHomes(),i=all.findIndex(x=>x.id===id);if(i
   undoT=setTimeout(()=>{t.hidden=true;undo=null},7000)}
 $('#toast button').onclick=()=>{if(!undo)return;const all=readHomes();if(!all.some(x=>x.id===undo.h.id))all.splice(Math.min(undo.i,all.length),0,undo.h);writeHomes(all);
   $('#toast').hidden=true;clearTimeout(undoT);undo=null;drawHomes()};
-function selectHome(h){h._m.openPopup()}
+function selectHome(h){if(!h._m.isPopupOpen())h._m.openPopup()}  // re-opening an open popup re-renders it and drops the 👍👎/note wiring
 // 屋齡：估價頁存的表單裡有；預售屋顯示「預售」
 const homeAge=h=>{const f=h.form||{};if(f.pre===true||f.pre==='true'||h.pre)return'預售';const a=h.age??f.age;return a===''||a==null||!isFinite(+a)?'':'屋齡 '+(+(+a).toFixed(1))+' 年'};
 // 左上角回到這一區的估價頁（FC：從地圖退不回估房價）
@@ -386,18 +386,27 @@ const homeSort=(a,b)=>(a.pos??-1)-(b.pos??-1)||(a.t<b.t?1:a.t>b.t?-1:0); // same
 function drawHomes(){homes=readHomes().filter(h=>h&&h.area===AREA.key&&isFinite(h.lat)&&isFinite(h.lng)).sort(homeSort);homeL.clearLayers();
   for(const h of homes){const sel=false;
     const ic=L.divIcon({className:'',html:`<div class="hm${h.approx?' ap':''}${sel?' sel':''}"><i><em>🏠</em></i><span>${h.vote===1?'👍 ':h.vote===-1?'👎 ':''}${h.est?'估 '+wan(h.est):'查過'}</span>${h.note?'<b class="nb" title="有註解">✎</b>':''}<button type="button" class="x" aria-label="移除">✕</button></div>`,iconSize:[34,52],iconAnchor:[17,40],popupAnchor:[0,-40]});
-    const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true});
+    const m=h._m=L.marker([h.lat,h.lng],{icon:ic,zIndexOffset:sel?900:800,title:h.name||h.addr||'',bubblingMouseEvents:false}).bindPopup(()=>homePopup(h),{minWidth:220,autoPan:true,autoPanPaddingTopLeft:[10,130],autoPanPaddingBottomRight:[10,30]});
     m.off('click');m.on('click',e=>{const t=e.originalEvent&&e.originalEvent.target;if(t&&t.closest&&t.closest('.x')){removeHome(h.id);return}selectHome(h)});
     m.addTo(homeL)}
   $('#homeN').textContent=homes.length;$('#fitHomes').hidden=false;placeChips();if(!$('#hmenu').hidden)drawMenu()}
 function editHome(id,ch){const all=readHomes(),o=all.find(x=>x.id===id);if(!o)return;Object.assign(o,ch,{mt:new Date().toISOString()});writeHomes(all);  // keeps every other field (form included)
   const h=homes.find(x=>x.id===id);if(h)Object.assign(h,ch);}
-map.on('popupopen',e=>{const el=e.popup.getElement(),d=el.querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id);
+function homePopupOpen(e){const el=e.popup.getElement(),d=el.querySelector('.hdel');if(d)d.onclick=()=>removeHome(d.dataset.id);
   const v=el.querySelector('.vt');if(!v)return;const id=v.dataset.id,up=v.querySelector('.up'),dn=v.querySelector('.dn'),nt=v.querySelector('.nt');
   const setV=x=>{const cur=(homes.find(h=>h.id===id)||{}).vote||0,nv=cur===x?0:x;editHome(id,{vote:nv});up.classList.toggle('on',nv===1);dn.classList.toggle('on',nv===-1);S.dirty=true};
   up.onclick=()=>setV(1);dn.onclick=()=>setV(-1);
-  let tm=0;nt.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{editHome(id,{note:nt.value.trim()});S.dirty=true},400)};
-  L.DomEvent.disableClickPropagation(v);L.DomEvent.disableScrollPropagation(v)});
+  // note saves as you type (same note field as the estimator card); flushed on blur and when the popup closes, so nothing is lost
+  let tm=0,last=nt.value.trim();const ok=document.createElement('small');ok.className='sv';v.appendChild(ok);
+  const save=()=>{clearTimeout(tm);const val=nt.value.trim();if(val===last)return;last=val;editHome(id,{note:val});S.dirty=true;
+    const h=homes.find(x=>x.id===id),pin=h&&h._m&&h._m.getElement()&&h._m.getElement().querySelector('.hm');
+    if(pin){let b=pin.querySelector('.nb');if(val&&!b){b=document.createElement('b');b.className='nb';b.title='有註解';b.textContent='✎';pin.insertBefore(b,pin.querySelector('.x'))}else if(!val&&b)b.remove()}
+    if(!$('#hmenu').hidden)drawMenu();ok.textContent='已儲存 ✓';clearTimeout(ok._t);ok._t=setTimeout(()=>ok.textContent='',1500)};
+  nt.oninput=()=>{clearTimeout(tm);ok.textContent='';tm=setTimeout(save,400)};nt.onblur=save;e.popup.once('remove',save);
+  L.DomEvent.disableClickPropagation(v);L.DomEvent.disableScrollPropagation(v)}
+map.on('popupopen',homePopupOpen);
+// a home opened by #home=<id> (coming from the estimator) pops up before this runs: wire its 👍👎 and note too
+if(map._popup&&map._popup.isOpen())homePopupOpen({popup:map._popup});
 map.on('popupclose',()=>{if(S.dirty){S.dirty=false;setTimeout(drawHomes,0)}});
 addEventListener('storage',e=>{if(e.key===HK)drawHomes()});addEventListener('fuh-homes',drawHomes);addEventListener('focus',drawHomes);
 const BQB=L.latLngBounds(AREA.bounds);
