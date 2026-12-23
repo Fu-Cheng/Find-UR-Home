@@ -34,4 +34,10 @@ for k,st in ST.items():
       if LineString(clean[j:]+[q]).length*111000>400: break
     clean.append(q)
   out[k]=[[round(x,5),round(y,5)] for x,y in LineString(clean).simplify(0.00002).coords]
+import math
+for k,v in out.items(): # north hook: drop end points that turn back sharply
+  while len(v)>2:
+    u=(v[-2][0]-v[-3][0],v[-2][1]-v[-3][1]);w=(v[-1][0]-v[-2][0],v[-1][1]-v[-2][1])
+    if (u[0]*w[0]+u[1]*w[1])/((math.hypot(*u)*math.hypot(*w)) or 1)<0.5: v.pop()
+    else: break
 json.dump(out,open('banqiao/map/data/mrt.json','w'))
