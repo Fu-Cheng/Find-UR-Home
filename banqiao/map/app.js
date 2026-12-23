@@ -404,17 +404,23 @@ function fitHomes(){if(!homes.length){map.fitBounds(BQB,{padding:[10,10]});retur
   m.querySelector('ol').onclick=e=>{if(e.target.closest('.dg'))return;const li=e.target.closest('li[data-id]');if(!li)return;const h=homes.find(x=>x.id===li.dataset.id);if(!h)return;
     close();map.setView([h.lat,h.lng],18,{animate:false});setTimeout(()=>selectHome(h),30)};
   addEventListener('keydown',e=>{if(e.key==='Escape')close()})})();
-// drag ⠿ to reorder; on release every home in this district gets pos 0,1,2… and the same pt (other fields kept)
-(function(){let li=null,id=null,y0=0;const ol=()=>$('#hmenu ol');
-  document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('#hmenu .dg');if(!d)return;li=d.closest('li');id=e.pointerId;y0=e.clientY;li.classList.add('drag');try{d.setPointerCapture(id)}catch(_){}e.preventDefault()});
-  document.addEventListener('pointermove',e=>{if(!li||e.pointerId!==id)return;e.preventDefault();
-    const sib=[...ol().children].filter(x=>x!==li&&x.dataset.id);for(const s of sib){const r=s.getBoundingClientRect();
-      if(e.clientY>r.top&&e.clientY<r.bottom){if(e.clientY<r.top+r.height/2)ol().insertBefore(li,s);else ol().insertBefore(li,s.nextSibling);break}}},{passive:false});
-  const up=e=>{if(!li||e.pointerId!==id)return;li.classList.remove('drag');li=null;
+// drag ⠿ to reorder; on release every home in this district gets pos 0,1,2… and the same pt (other fields kept).
+// iOS: never move the row under the finger (that can cut the touch off); move its neighbours instead. End on any of
+// pointerup/cancel, touchend/cancel or blur, and don't redraw the menu while dragging.
+let menuDrag=null;
+(function(){let id=null;const ol=()=>$('#hmenu ol');
+  document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('#hmenu .dg');if(!d||menuDrag)return;menuDrag=d.closest('li');id=e.pointerId;menuDrag.classList.add('drag');try{d.setPointerCapture(id)}catch(_){}e.preventDefault()});
+  document.addEventListener('pointermove',e=>{const li=menuDrag;if(!li||e.pointerId!==id)return;e.preventDefault();
+    const p=li.previousElementSibling,n=li.nextElementSibling;
+    if(p&&p.dataset.id){const r=p.getBoundingClientRect();if(e.clientY<r.top+r.height/2){ol().insertBefore(p,n);return}} // finger above the previous row's middle: that row drops below
+    if(n&&n.dataset.id){const r=n.getBoundingClientRect();if(e.clientY>r.top+r.height/2)ol().insertBefore(n,li)}},{passive:false}); // below the next row's middle: that row goes up
+  const end=e=>{const li=menuDrag;if(!li||(e&&e.pointerId!=null&&e.pointerId!==id))return;menuDrag=null;li.classList.remove('drag');
     const ids=[...ol().children].map(x=>x.dataset.id).filter(Boolean),all=readHomes(),now=new Date().toISOString();
     ids.forEach((hid,i)=>{const o=all.find(x=>x.id===hid&&x.area===AREA.key);if(o){o.pos=i;o.pt=now}});writeHomes(all);drawHomes();drawMenu()};
-  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})();
-function drawMenu(){const ol=$('#hmenu ol');
+  for(const t of ['pointerup','pointercancel'])document.addEventListener(t,end);
+  for(const t of ['touchend','touchcancel'])document.addEventListener(t,()=>end());
+  addEventListener('blur',()=>end());})();
+function drawMenu(){if(menuDrag)return;const ol=$('#hmenu ol');
   ol.innerHTML=homes.length?homes.map((h,i)=>`<li data-id="${esc(h.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(h.name||h.addr||'查過的物件')}</b>`+
     `<small>${esc([h.name?h.addr:'',h.floor?h.floor+' 樓':'',h.ping?h.ping+' 坪':'',homeAge(h)].filter(Boolean).join(' · '))}</small>`+
     (h.note?`<small class="nt">✎ ${esc(h.note)}</small>`:'')+`</span><span class="v">${h.vote===1?'👍':h.vote===-1?'👎':''}<b>${h.est?wan(h.est):''}</b>${h.price?`<small>開 ${wan(h.price)}</small>`:''}</span><span class="dg" aria-label="拖曳排序">⠿</span></li>`).join('')
