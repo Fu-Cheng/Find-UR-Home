@@ -11,3 +11,12 @@ node server/server.js
 - 登入後，網頁原本存在手機瀏覽器的資料會先合併上來，然後從手機刪掉；之後都只存在這台電腦。
 - 要換資料夾或連接埠：`FUH_DATA=/某處 PORT=9000 node server/server.js`
 - 需要 Node.js 18 以上，不用安裝其他套件。
+
+## 線上房仲「凹凹」（只給自己用）
+
+- 用這台 Mac 上已登入的 Claude Code 回答，算進自己的 Claude 訂閱用量，不用 API 金鑰。先在終端機執行 `claude` 登入一次。
+- 開啟：`node server/agent-setup.js [手機號碼]`；關掉：`node server/agent-setup.js off`。不用重開伺服器，重新整理網頁就會生效。
+- 只能開給一個帳號，就是這個 Claude 訂閱的主人。[Anthropic 的規定](https://code.claude.com/docs/en/legal-and-compliance)不准用個人訂閱替別人回答，要開放給其他人得改用 API 金鑰。
+- 對話存在 `~/Find-UR-Home-data/chats/<帳號>/`，每間房子一個檔。每天最多 80 題。
+- Claude 在這裡只能上網搜尋，和用 `server/house-mcp.js` 查這個 repo 裡的實價登錄；不能執行指令，也不能讀寫檔案。
+- `avm/agent.js` 是對話視窗，由 `login/sync.js` 在主人的帳號登入時才載入。GitHub Pages 上的網站沒有這個功能，按鈕是「帶去問 Claude」。

@@ -30,13 +30,15 @@ const tries = new Map(), fails = new Map();
 const clientIp = req => { const a = req.socket.remoteAddress || ''; return (/^(::1|127\.|::ffff:127\.)/.test(a) && req.headers['cf-connecting-ip']) || a };
 function limited(req) { const ip = clientIp(req), now = Date.now(), a = (tries.get(ip) || []).filter(t => now - t < 6e5); a.push(now); tries.set(ip, a); return a.length > 20 }
 
+const agent = require('./agent.js')({ DATA, send, body });
 async function api(req, res, p) {
   const db = load();
   for (const [t, s] of Object.entries(db.sessions)) if (s.exp < Date.now()) delete db.sessions[t];
-  if (p === '/api/me' && req.method === 'GET') { const u = who(db, req); return u ? send(res, 200, { ok: true, user: pub(u), data: userData(u) }) : send(res, 401, { ok: false }) }
+  if (p === '/api/me' && req.method === 'GET') { const u = who(db, req); return u ? send(res, 200, { ok: true, user: pub(u), agent: agent.on(u), data: userData(u) }) : send(res, 401, { ok: false }) }
   if (req.method !== 'POST') return send(res, 405, { ok: false, msg: '不支援' });
   if (p === '/api/logout') { delete db.sessions[cookies(req).fuh_s]; save(db); return send(res, 200, { ok: true }, { 'Set-Cookie': 'fuh_s=; Path=/; Max-Age=0' }) }
-  if (limited(req)) return send(res, 429, { ok: false, msg: '嘗試太多次，10 分鐘後再試' });
+  if (p.startsWith('/api/agent/')) return agent.route(req, res, p, who(db, req));
+  if (p !== '/api/data' && limited(req)) return send(res, 429, { ok: false, msg: '嘗試太多次，10 分鐘後再試' });
   let b; try { b = await body(req) } catch (e) { return send(res, 400, { ok: false, msg: '資料格式不對' }) }
   const pw = String(b.password || '');
   if (p === '/api/register') {

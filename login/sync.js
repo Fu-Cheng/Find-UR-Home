@@ -23,7 +23,7 @@
     clearTimeout(tm); tm = 0; var keys = Object.keys(q); if (!keys.length) return;
     var body = JSON.stringify({ set: q }); q = {};
     if (beacon && navigator.sendBeacon) navigator.sendBeacon('/api/data', new Blob([body], { type: 'application/json' }));
-    else fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: body.length < 6e4, credentials: 'same-origin' }).then(function (r) { if (r.status === 401) location.replace('/login/') }).catch(function () { var o = JSON.parse(body).set; for (var k in o) if (!(k in q)) q[k] = o[k]; tm = setTimeout(flush, 3000) });
+    else fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: body.length < 6e4, credentials: 'same-origin' }).then(function (r) { if (r.status === 401) location.replace('/login/'); else if (r.status >= 429) throw new Error(r.status) }).catch(function () { var o = JSON.parse(body).set; for (var k in o) if (!(k in q)) q[k] = o[k]; tm = setTimeout(flush, 3000) });
   }
   function put(k, v) { q[k] = v; if (!tm) tm = setTimeout(flush, 400) }
   for (var k in up) q[k] = up[k]; if (Object.keys(q).length) flush();
@@ -36,6 +36,8 @@
   addEventListener('pagehide', function () { flush(true) });
   addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true) });
   window.FUH_USER = me.user;
+  // 線上房仲：只有伺服器說這個帳號可以用時，才在估價頁載入
+  if (me.agent) addEventListener('DOMContentLoaded', function () { if (!window.AREA) return; var s = document.createElement('script'); s.src = '/avm/agent.js'; document.head.appendChild(s) });
   // 右下角的小標籤：誰登入、登出
   addEventListener('DOMContentLoaded', function () {
     var d = document.createElement('div'); d.id = 'fuh-user';

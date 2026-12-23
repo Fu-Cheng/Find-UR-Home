@@ -1,0 +1,62 @@
+// 線上房仲「凹凹」的對話視窗。只有在自己 Mac 的伺服器、而且是主人的帳號時才會載入（login/sync.js）。
+// 開場是這間的分析，由估價頁的資料直接整理；之後的問題送到伺服器回答，對話存在 Mac。
+(()=>{
+const E$=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const es=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// 只認粗體、連結和清單，其他一律當純文字
+function md(t){
+  const inl=s=>es(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  let h='',ul=false,p=[];const fp=()=>{if(p.length){h+=`<p>${p.join('<br>')}</p>`;p=[]}},fu=()=>{if(ul){h+='</ul>';ul=false}};
+  for(const l of t.split('\n')){const m=l.match(/^\s*(?:[-*•]|\d+[.、])\s+(.*)/);if(m){fp();if(!ul){h+='<ul>';ul=true}h+=`<li>${inl(m[1])}</li>`}else if(!l.trim()){fp();fu()}else{fu();p.push(inl(l.replace(/^#+\s*/,'')))}}
+  fp();fu();return h}
+function opening(c){
+  const {E,L,q,one,sure}=c,out=[briefText(c).split('\n\n')[0].replace(/^(.*)\n/,'**$1**\n')],pts=[],last=one?.deals[0],m=q.far||q.pre?null:E.community(L,q),same=m?E.inside(m,q).list.filter(x=>!x.pre&&!(last&&x.d===last.d&&x.t===last.t)):[];
+  if(last)pts.push(`**${sure?'這一戶':'很可能是這一戶'}**：${last.d.slice(0,7).replace('-',' 年 ').replace(' 0',' ')} 月${last.pre?'預售簽約':'成交'} ${wan(last.t)}${q.ask?`，現在開價${q.ask>=last.t?'多':'少'}了 ${wan(Math.abs(q.ask-last.t))}`:''}。`);
+  if(same[0]){const x=same[0];pts.push(`**同社區最近一筆**：${x.door}號${x.fl?` ${x.fl} 樓`:''}，${x.d.slice(0,7).replace('-',' 年 ').replace(' 0',' ')} 月賣 ${wan(x.t)}，扣掉車位 ${x.pg.toFixed(1)} 坪。`)}
+  const N=E.nuisance(L.x,L.y).slice(0,3);if(N.length)pts.push(`**附近要留意**：${N.map(g=>`${NUIS[g.c]}約 ${meters(g.km)}`).join('、')}。`);
+  const b=m&&E.builder(L,q);if(b&&(b.dev||b.con))pts.push(`**建商和營造**：${[b.dev&&(b.trust?`執照登記在${b.dev}（信託）`:b.dev),b.con&&b.con+(b.grade?`，${b.grade}等`:'')].filter(Boolean).join('；')}。`);
+  if(!sure&&!q.pre)pts.push('門牌是比對出來的，要請房仲給謄本確認。');
+  if(pts.length)out.push(pts.map(x=>'- '+x).join('\n'));
+  out.push('社區評價、新聞、淹水和快速道路，這份資料裡沒有，要我上網查嗎？');return out.join('\n\n')}
+const ASK=['上網查社區、建商和附近新聞','這間怎麼開口議價','看屋要確認哪些事','同樣預算附近還能買什麼'];
+let d,now=null,poll=0,seq=0;
+const $q=s=>d.querySelector(s);
+async function api(p,b){const r=await fetch('/api/agent/'+p,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({id:now.id,...b})});
+  if(r.status===401)location.reload();const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Error(j.msg||'連不上你的 Mac，請確認它開著。');return j}
+function build(){
+  d=E$('dialog');d.id='agent';d.setAttribute('aria-labelledby','agh');
+  d.innerHTML='<div class="bh"><img src="../img/aoao-peek.svg" alt="" width="68" height="60"><div><h2 id="agh">凹凹</h2><p></p></div><button type="button" class="clr">清除</button><button type="button" class="x" aria-label="關閉">✕</button></div><div class="log" role="log" tabindex="0"></div><p class="er" role="alert" hidden></p><div class="sug"></div><form><textarea rows="1" maxlength="2000" aria-label="問凹凹" placeholder="問凹凹這間的事" enterkeyhint="send"></textarea><button type="submit">送出</button></form><p class="mut">AI 會出錯，下決定前請再確認。問題和這間的資料會送到你的 Claude。</p>';
+  document.body.append(d);const ta=$q('textarea');
+  $q('.x').onclick=()=>d.close();d.onclose=()=>{clearTimeout(poll);seq++};
+  const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(140,ta.scrollHeight+2)+'px'};ta.oninput=grow;
+  ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$q('form').requestSubmit()}};
+  $q('form').onsubmit=e=>{e.preventDefault();const t=ta.value.trim();if(t)send(t)};
+  for(const t of ASK){const b=E$('button','',t);b.type='button';b.onclick=()=>send(t);$q('.sug').append(b)}
+  let sure=0;$q('.clr').onclick=async e=>{const b=e.target;if(!sure){b.textContent='確定清除？';sure=setTimeout(()=>{sure=0;b.textContent='清除'},4000);return}clearTimeout(sure);sure=0;b.textContent='清除';try{show(await api('clear'))}catch(x){err(x.message)}};
+  // iPhone 鍵盤打開時，視窗跟著可見範圍縮短，輸入框才不會被蓋住
+  const fit=()=>{const v=visualViewport;d.style.setProperty('--vh',v.height+'px');d.style.setProperty('--vt',v.offsetTop+'px')};if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);fit()}
+  d.grow=grow}
+const err=t=>{const e=$q('.er');e.hidden=!t;e.textContent=t||''};
+let drawn='';
+function show(s){
+  const log=$q('.log'),end=log.scrollHeight-log.scrollTop-log.clientHeight<80,M=s.msgs.length?s.msgs:[{r:'a',t:now.open}],key=now.id+'|'+M.length+'|'+(M[0].t||'').length;
+  let live=log.querySelector('.live');
+  if(drawn!==key||!log.childElementCount){log.replaceChildren(...M.map(m=>{const e=E$('div','m '+m.r);if(m.r==='a')e.innerHTML=md(m.t);else e.textContent=m.t;return e}));drawn=key;live=null}
+  if(s.busy){if(!live){live=E$('div','live');live.append(E$('div','m u',s.q),E$('div','m a'));log.append(live)}
+    const a=live.lastChild;a.innerHTML=(s.text?md(s.text):'')+(s.note?`<p class="nt">${es(s.note)}</p>`:'')}
+  else live?.remove();
+  $q('[type=submit]').disabled=$q('.clr').disabled=s.busy;$q('.sug').hidden=s.busy||s.msgs.some(m=>m.r==='u');$q('.clr').hidden=!s.msgs.length;
+  err(s.busy?'':s.err);if(s.err&&!s.busy&&!$q('textarea').value){$q('textarea').value=s.q||'';d.grow()}
+  if(end||s.jump)log.scrollTop=log.scrollHeight;
+  clearTimeout(poll);if(s.busy){const n=seq;poll=setTimeout(()=>tick(n,0),700)}}
+async function tick(n,bad){try{const s=await api('state');if(n===seq)show(s)}catch(x){if(n!==seq)return;if(bad>4)err(x.message);poll=setTimeout(()=>tick(n,bad+1),Math.min(8000,1500*(bad+1)))}} // 斷線就慢慢重試，回答會在 Mac 上繼續
+async function send(t){
+  const ta=$q('textarea');if($q('[type=submit]').disabled)return;err('');$q('[type=submit]').disabled=true;const n=seq;
+  try{const s=await api('ask',{q:t,area:now.area,facts:now.facts,open:now.open});if(n!==seq)return;if(ta.value.trim()===t){ta.value='';d.grow()}s.jump=true;show(s)}
+  catch(x){if(n!==seq)return;$q('[type=submit]').disabled=false;if(!ta.value){ta.value=t;d.grow()}err(x.message)}}
+window.openAgent=async c=>{
+  if(!d)build();seq++;const n=seq;now={id:c.id,area:c.area,facts:briefText(c).slice(0,12000),open:opening(c)};
+  $q('.bh p').textContent=c.name||`${c.L.street}${c.L.no&&!c.q.far?c.L.no+'號':''}`;$q('textarea').value='';drawn='';$q('.log').replaceChildren();show({msgs:[],busy:false});$q('.log').scrollTop=0;d.showModal();$q('.log').focus();
+  try{const s=await api('state');if(n===seq){s.jump=s.msgs.length>0||s.busy;show(s)}}catch(x){if(n===seq)err(x.message)}};
+const b=document.getElementById('askc');if(b)b.textContent='跟凹凹聊這間';
+})();
