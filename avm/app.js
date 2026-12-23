@@ -300,7 +300,7 @@ const LF=document.querySelector('.L'),info=document.createElement('section'),how
 LF.replaceChildren(fd);info.id='info';info.className='folds';$('ctx').before(info);info.append(wrap('same','同社區的成交',[...two[0].children].slice(1)),wrap('comps','附近屋齡相近的成交',[...two[1].children].slice(1)),$('ctx'));two.forEach(e=>e.remove());
 {const d=how.querySelector('details'),s=d.querySelector('summary');d.className='fold';d.dataset.k='how';s.innerHTML='<span>估價準不準</span><em>'+s.textContent.replace('一半的估價誤差在','一半誤差在')+'</em>';d.open=folds.has('how');info.append(d);how.remove()}
 let fopen=true;fd.querySelector('summary').onclick=e=>{e.preventDefault();if(!wide.matches){fopen=!fd.open;fd.open=fopen}};
-const formFold=()=>{fd.open=wide.matches||fopen||!facts};wide.onchange=formFold; // 還沒算出來時一定展開，才看得到缺什麼
+const formFold=()=>{if(fd.open&&fd.contains(document.activeElement))fopen=true;fd.open=wide.matches||fopen||!facts};wide.onchange=formFold; // 還沒算出來時一定展開，才看得到缺什麼
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');const askc=document.createElement('button');askc.type='button';askc.id='askc';askc.hidden=askc.disabled=true;askc.textContent='帶去問 Claude';
 live.append($('chk'),$('who'),$('say'),$('res'),askc);const ctx=()=>{const h=readH().find(h=>h.id===cur);return {E,A,...facts,id:homeId(seenNow),area:AR,note:h?.note||'',seen:h?.seen||[],look:h?.look,lookId:h?.lookId}};askc.onclick=()=>{if(!facts)return;flush();const c=ctx();window.openAgent?openAgent(c):openBrief(briefText(c))};holder.append(live,past,more);
 bar0.innerHTML='<span>看過的房子</span><b></b><button type="button" aria-label="上一間">‹</button><button type="button" aria-label="下一間">›</button><button type="button" class="mode"></button>';
@@ -317,19 +317,23 @@ function rows(H){
 function saveOrder(){const ids=[...list.children].map(e=>e.dataset.id),H=readH(),pt=new Date().toISOString();for(const h of H){const i=ids.indexOf(h.id);if(i>=0){h.pos=i;h.pt=pt}}writeH(H);render()}
 const slideTo=(e,dy)=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:160,easing:'ease-out'})};
 function follow(){ // 只搬旁邊的列，不搬手指按著的那一列，iPhone 才不會中斷觸控
-  const {li,off}=drag,y=drag.y-off;let top=list.getBoundingClientRect().top+li.offsetTop;
-  for(;;){const p=li.previousElementSibling,n=li.nextElementSibling,L=list.getBoundingClientRect().top;
-    if(p&&y<L+p.offsetTop+p.offsetHeight/2){const h=li.offsetHeight;li.after(p);slideTo(p,-h)}else if(n&&y+li.offsetHeight>L+n.offsetTop+n.offsetHeight/2){const h=li.offsetHeight;li.before(n);slideTo(n,h)}else break}
-  top=list.getBoundingClientRect().top+li.offsetTop;li.style.transform=`translateY(${y-top}px)`}
+  const {li,off}=drag,y=drag.y-off,R=e=>e.getBoundingClientRect(),h=li.offsetHeight,at=()=>R(list).top+li.offsetTop;
+  // 一次只往手指的方向換，最多換完整排；過了中線再多 4px 才換，兩列才不會在交界處來回互換停不下來
+  const up=y<at();for(let k=list.children.length;k--;){const o=up?li.previousElementSibling:li.nextElementSibling;if(!o)break;const m=R(list).top+o.offsetTop+o.offsetHeight/2;
+    if(up?y>=m-4:y+h<=m+4)break;up?li.after(o):li.before(o);slideTo(o,up?-h:h)}
+  li.style.transform=`translateY(${y-at()}px)`}
 function lift(p){drag=p;p.li.classList.add('drag');p.off=p.y-p.li.getBoundingClientRect().top;navigator.vibrate?.(10);
-  const tick=()=>{if(drag!==p)return;const v=p.y<90?-1:p.y>innerHeight-90?1:0;if(v){const y=scrollY;scrollBy({top:v*7,behavior:'instant'});if(scrollY!==y)follow()}requestAnimationFrame(tick)};tick()}
+  const tick=()=>{if(drag!==p)return;if(!p.li.isConnected)return finish();const v=p.y<90?-1:p.y>innerHeight-90?1:0;if(v){const y=scrollY;scrollBy({top:v*7,behavior:'instant'});if(scrollY!==y)follow()}requestAnimationFrame(tick)};tick()}
 let press=null,moved=0;
-list.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li||e.button||press)return;const p=press={li,id:e.pointerId,x:e.clientX,y:e.clientY,y0:e.clientY};
+list.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li||e.button)return;if(press){if(!e.isPrimary)return;finish()}const p=press={li,id:e.pointerId,x:e.clientX,y:e.clientY,y0:e.clientY};
   if(e.target.closest('.grip')){e.preventDefault();try{li.setPointerCapture(e.pointerId)}catch{}lift(p)}else p.t=setTimeout(()=>{if(press===p){try{li.setPointerCapture(e.pointerId)}catch{}lift(p)}},350)});
 const at2=e=>press&&press.id===e.pointerId;
 list.addEventListener('pointermove',e=>{if(!at2(e))return;if(!drag){if(Math.hypot(e.clientX-press.x,e.clientY-press.y0)>8){clearTimeout(press.t);press=null}return}drag.y=e.clientY;follow()});
-const drop=e=>{if(!at2(e))return;clearTimeout(press.t);const d=drag;press=drag=null;if(!d)return;moved=Date.now();d.li.classList.remove('drag');d.li.style.transform='';saveOrder()};
-list.addEventListener('pointerup',drop);list.addEventListener('pointercancel',drop);
+function finish(){if(press)clearTimeout(press.t);const d=drag;press=drag=null;if(!d)return;moved=Date.now();d.li.classList.remove('drag');d.li.style.transform='';d.li.isConnected?saveOrder():render()}
+const drop=e=>{if(at2(e))finish()};
+// 手指放開的通知可能從別處來，或被系統手勢、切換 App 中斷，都要放下來
+for(const t of ['pointerup','pointercancel'])addEventListener(t,drop);for(const t of ['touchend','touchcancel'])addEventListener(t,e=>{if(press&&!e.touches.length)finish()});
+addEventListener('blur',finish);document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
 list.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});list.addEventListener('contextmenu',e=>e.preventDefault());
 list.addEventListener('click',e=>{const li=e.target.closest('li');if(!li||Date.now()-moved<350||e.target.closest('.grip'))return;const id=li.dataset.id;listing=false;try{localStorage.setItem('fuh.view','card')}catch{}if(id===at)render();else show(id);out.scrollIntoView({block:'start'})});
 list.addEventListener('keydown',e=>{if(!e.target.closest('.grip')||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const li=e.target.closest('li'),up=e.key==='ArrowUp',o=up?li.previousElementSibling:li.nextElementSibling;if(!o)return;up?o.before(li):o.after(li);const id=li.dataset.id;saveOrder();[...list.children].find(x=>x.dataset.id===id)?.querySelector('.grip').focus()});
