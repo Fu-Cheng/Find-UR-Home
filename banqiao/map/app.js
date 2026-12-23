@@ -121,9 +121,10 @@ function build(){
   // 板橋車站 (台鐵・高鐵) shares the BL07 station
   // MRT lines (traced from Overture subway tracks, tools/mrt.py): always shown, under the markers
   if(AREA.mrt)fetch(AREA.mrt).then(r=>r.ok?r.json():null).then(M=>{if(!M)return;if(!map.getPane('lines')){map.createPane('lines').style.zIndex=380;map.getPane('lines').style.pointerEvents='none'}
-    for(const k in M){const c=LINE[k]?LINE[k][1]:'#888';const ll=M[k].map(([x,y])=>[y,x]);
-      L.polyline(ll,{pane:'lines',color:'#fff',weight:9,opacity:.85,interactive:false}).addTo(map);
-      L.polyline(ll,{pane:'lines',color:c,weight:5,opacity:.95,interactive:false}).addTo(map)}}).catch(()=>{});
+    // casings first, then colours; 環狀線 last and a bit thinner, so where it runs beside 板南線 (板橋–新埔) both stay visible
+    const K=Object.keys(M).sort((a,b)=>(a==='Y')-(b==='Y'));
+    for(const k of K)L.polyline(M[k].map(([x,y])=>[y,x]),{pane:'lines',color:'#fff',weight:9,opacity:.85,interactive:false}).addTo(map);
+    for(const k of K)L.polyline(M[k].map(([x,y])=>[y,x]),{pane:'lines',color:LINE[k]?LINE[k][1]:'#888',weight:k==='Y'?4:6,opacity:.95,interactive:false}).addTo(map)}).catch(()=>{});
   chips();zoomShow();
 }
 

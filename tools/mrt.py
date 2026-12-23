@@ -25,5 +25,13 @@ for k,st in ST.items():
   pts=[]
   for (a1,o1),(a2,o2) in zip(st,st[1:]):
     p=nx.shortest_path(G,snap(a1,o1),snap(a2,o2),weight='w'); pts+=p if not pts else p[1:]
-  out[k]=[[round(x,5),round(y,5)] for x,y in LineString(pts).simplify(0.00002).coords]
+  # snapping a station to the opposite-direction track makes short out-and-back spikes: cut any loop that
+  # comes back within ~25 m of a point it passed in the last 400 m
+  clean=[]
+  for q in pts:
+    for j in range(len(clean)-1,-1,-1):
+      if Point(clean[j]).distance(Point(q))*111000<25 and LineString(clean[j:]+[q]).length*111000>30: clean=clean[:j];break
+      if LineString(clean[j:]+[q]).length*111000>400: break
+    clean.append(q)
+  out[k]=[[round(x,5),round(y,5)] for x,y in LineString(clean).simplify(0.00002).coords]
 json.dump(out,open('banqiao/map/data/mrt.json','w'))
