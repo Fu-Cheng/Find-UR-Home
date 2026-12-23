@@ -118,6 +118,7 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 28px;a
 #agent form{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:0;padding:10px 16px 0;border-top:1px solid var(--line)}#agent textarea{height:48px;color:var(--ink);background:var(--sand);border:1px solid light-dark(#7f8f95,#5d737d)}#agent textarea::placeholder{color:var(--mut)}#agent form button{min-height:48px;border:0;background:var(--sun);color:#14262d;font-size:17px;font-weight:700}#agent form button:disabled{opacity:.5}
 #agent>.mut{margin:0;max-width:none;padding:6px 16px calc(10px + env(safe-area-inset-bottom,0px));font-size:13px}
 @media(min-width:641px){#agent{top:4vh;height:92vh;border-radius:18px}}
+html.chat{overflow:hidden}html.chat body{position:fixed;left:0;right:0;width:100%}@media(max-width:640px){html.chat,html.chat body{background:var(--card)}html.chat body>:not(#agent){visibility:hidden!important}}
 /* 移除卡片時，凹凹把它吃掉 */
 #eat{position:fixed;z-index:8;top:0;left:0;right:0;overflow:hidden;pointer-events:none}#eat .dim{position:fixed;inset:0;background:#081f2999}#eat .roof+.tag::before{display:none}#eat .food,#eat .cat,#eat>i{position:absolute}#eat .food{overflow:hidden;transform-origin:0 0;will-change:transform}#eat .food>.sl{flex:none}
 #eat .cat{bottom:0}#eat .cat svg{display:block;width:100%;height:100%;overflow:visible}#eat .maw{transform:scaleY(0);transform-origin:130px 142px}#eat .head{transform-origin:130px 180px}#eat .yum,#eat.full .eyes{display:none}#eat.full .yum{display:inline}
