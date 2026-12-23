@@ -22,7 +22,7 @@ function place(E, address) {
 const TOOLS = {
   estimate: {
     description: '用估價模型算合理總價（萬）。想知道換樓層、坪數、屋齡或車位會差多少時用。坪數是含車位的權狀坪數。',
-    props: { area: ['string', '區的代號'], address: ['string', '路名加門牌'], kind: ['integer', '0 電梯大樓、1 華廈、2 公寓、3 透天厝'], ping: ['number', '權狀總坪數，含車位'], age: ['number', '屋齡（年）'], floor: ['integer', '所在樓層，透天不用'], floors: ['integer', '總樓層'], rooms: ['integer', '幾房'], parking: ['integer', '車位數'], parking_ping: ['number', '車位共幾坪'], parking_price: ['number', '車位總價（萬），不知道就不填'], land_ping: ['number', '透天的土地坪數'] },
+    props: { area: ['string', '區的代號'], address: ['string', '路名加門牌，例如 板城路828號。物件資料裡有門牌就一定要帶上，只給路名會估得很不準'], kind: ['integer', '0 電梯大樓、1 華廈、2 公寓、3 透天厝'], ping: ['number', '權狀總坪數，含車位'], age: ['number', '屋齡（年）'], floor: ['integer', '所在樓層，透天不用'], floors: ['integer', '總樓層'], rooms: ['integer', '幾房'], parking: ['integer', '車位數'], parking_ping: ['number', '車位共幾坪'], parking_price: ['number', '車位總價（萬），不知道就不填'], land_ping: ['number', '透天的土地坪數'] },
     need: ['area', 'address', 'kind', 'ping', 'age', 'floors'],
     run(a) {
       const E = engine(a.area), L = place(E, str(a.address, 'address', 1)), kc = num(a.kind, 'kind', 0, 3, 1), ping = num(a.ping, 'ping', 6, 260, 1), age = num(a.age, 'age', 0, 70, 1), tf = num(a.floors, 'floors', 1, 60, 1), flat = kc !== 3, fl = num(a.floor, 'floor', 1, tf, flat), npk = num(a.parking, 'parking', 0, 6) || 0;
@@ -30,7 +30,7 @@ const TOOLS = {
       if (pg < 6) throw Error('扣掉車位後不到 6 坪');
       const door = L.street + L.no, H = L.rough || !flat ? [] : E.history(door, { kc, fl, area: ping, npk, pa }), one = H.length === 1 ? H[0] : null; // 和估價頁一樣：確定是同一戶時，前次成交占一半權重
       const r = E.estimate({ x: L.x, y: L.y, kc, pg, fl: flat ? fl : null, tf, age, rm: num(a.rooms, 'rooms', 0, 12), npk, pre: false, lnd: num(a.land_ping, 'land_ping', 1, 200, !flat), ppe: pp, prior: one ? E.recent(door, one.deals[0], { kc, fl }) : null });
-      return { 合理總價萬: Math.round(r.mid), 範圍萬: [Math.round(r.lo), Math.round(r.hi)], 單價萬每坪_不含車位: +r.um.toFixed(1), 含車位價萬: Math.round(pp), 位置是概略的: !!L.rough, 相似成交很少: !!r.thin };
+      return { 合理總價萬: Math.round(r.mid), 範圍萬: [Math.round(r.lo), Math.round(r.hi)], 單價萬每坪_不含車位: +r.um.toFixed(1), 含車位價萬: Math.round(pp), 位置是概略的: !!L.rough, ...(L.no == null ? { 注意: '沒有門牌，只用路段中間的位置估，可能差好幾百萬，不能拿來議價。知道門牌就補上再查一次。' } : {}), 相似成交很少: !!r.thin };
     }
   },
   search_deals: {
