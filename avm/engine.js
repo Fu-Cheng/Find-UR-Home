@@ -144,9 +144,13 @@ function makeEngine({cfg,deals,trees,addr}){
 // 屋況：實價登錄沒有，所以估完再加減，都是粗估。加價用不含車位的權狀坪數，最多一成；重做用室內坪數
 const FITS=[null,{n:'要拆掉重做',s:'拆掉<br>重做'},{n:'沒有裝潢',s:'沒有<br>裝潢',u:[0,0]},{n:'只包天花板',s:'只包<br>天花板',u:[0,1]},{n:'有木工和冷氣',s:'木工<br>冷氣',u:[1,2]},{n:'豪華裝潢',s:'豪華<br>裝潢',u:[2,3]}];
 const INDOOR=[.66,.75,.95,1]; // 室內（含陽台）占權狀的比例，七區近一年半約 2.3 萬筆成交的中位數；公寓扣一點樓梯間
-const REDO=[12,20]; // 重做每坪室內幾萬，雙北 12 到 20，其他區寫在該頁的 AREA.redo；只扣一半：同屋齡的成交價本來就反映了一部分
-function withFit(r,k,{kc,pg,pp,half,redo=REDO}){ // half：前次成交已占估價一半，那一半本來就含屋況
-  const f=FITS[k];if(!f)return r;const w=half?.5:1,cap=v=>Math.min(v,r.mid*.1),a=(f.u?f.u.map(u=>cap(u*pg)):redo.map(c=>Math.max(-c*pg*INDOOR[kc]/2,-r.mid*.4)).reverse()).map(v=>v*w),d=(a[0]+a[1])/2;
+const REDO=[12,20]; // 重做每坪室內幾萬，雙北 12 到 20，其他區寫在該頁的 AREA.redo：同屋齡的成交價本來就反映了一部分
+// 屋齡推算裝潢新舊：3 年內當全新（行情約多四成），5 到 10 年照一般行情，10 年後漸減，20 年以上剩一半（留一半是因為老房子可能後來重裝過）
+// 重做要扣幾成：附近同齡房子越老，成交價越已經反映舊屋況，所以扣越少
+const DECO=[[3,1.4],[5,1],[10,1],[20,.5]],SHARE=[[10,.8],[20,.5],[30,.5],[40,.3]];
+const along=(P,x)=>{if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0]){const [a,b]=P[i-1],[c,d]=P[i];return b+(d-b)*(x-a)/(c-a)}return P.at(-1)[1]};
+function withFit(r,k,{kc,pg,pp,age,half,redo=REDO}){ // half：前次成交已占估價一半，那一半本來就含屋況
+  const f=FITS[k];if(!f)return r;const w=half?.5:1,cap=v=>Math.min(v,r.mid*.1),a=(f.u?f.u.map(u=>cap(u*pg*along(DECO,age))):redo.map(c=>Math.max(-c*pg*INDOOR[kc]*along(SHARE,age),-r.mid*.4)).reverse()).map(v=>v*w),d=(a[0]+a[1])/2;
   const mid=r.mid+d,lo=r.lo+a[0],hi=r.hi+a[1],U=(t,T,u)=>u*(T-pp)/(t-pp);
   return {...r,mid,lo,hi,um:U(r.mid,mid,r.um),ul:U(r.lo,lo,r.ul),uh:U(r.hi,hi,r.uh),fit:{k,name:f.n,d,a,mid0:r.mid,half:!!half}}}
 if(typeof module!=='undefined')module.exports={makeEngine,normAddr,withFit,FITS};

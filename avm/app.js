@@ -29,7 +29,7 @@ function verdict({ask,mid,lo,hi,pre}){
   return ask>hi?`開價比估價高 ${p}%，超過合理區間`:ask<lo?`開價比估價低 ${p}%，低於合理區間，先查屋況或特殊原因`:Math.abs(d)<1?'開價和估價差不多':`開價比估價${d>0?'高':'低'} ${p}%，還在合理區間內`}
 const unitName=h=>`${h.door}號 ${h.unit.replace(/^\d+(?=之|號)/,'').replace(/^號/,'')}`;
 const fitBox=document.createElement('div');fitBox.id='fit';fitBox.hidden=true;fitBox.innerHTML=`<div role="group" aria-label="屋況">${FITS.map((f,i)=>f?`<button type="button" data-f="${i}">${f.s}</button>`:'').join('')}</div><p class="mut" aria-live="polite"></p>`;
-const fitNote=(k,d,mid0,a,half)=>!FITS[k]?'':!Math.round(d)?`${FITS[k].n}，不加不減。`:`${FITS[k].n}，${d>0?'加':'扣'} ${nf(Math.abs(d))} 萬${a?`（粗估 ${a.map(Math.abs).sort((x,y)=>x-y).map(nf).join(' 到 ')}）`:''}，沒算屋況是 ${nf(mid0)} 萬。${half?'這一戶最近賣過，價格已含部分屋況，只算一半。':''}`;
+const fitNote=(k,d,mid0,a,half)=>!FITS[k]?'':!Math.round(d)?`${FITS[k].n}，不加不減。`:`${FITS[k].n}，依屋齡${d>0?'加':'扣'} ${nf(Math.abs(d))} 萬${a?`（粗估 ${a.map(Math.abs).sort((x,y)=>x-y).map(nf).join(' 到 ')}）`:''}，沒算屋況是 ${nf(mid0)} 萬。${half?'這一戶最近賣過，價格已含部分屋況，只算一半。':''}`;
 fitBox.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;fit=fit===+b.dataset.f?0:+b.dataset.f;changed()};
 function priceBar({ask,mid,lo,hi,pp,last,maybe=[],fit}){ // maybe：分不出是哪一戶時，每一戶最近一次成交都標上，由左到右編號
   const M=maybe.map(h=>({h,d:h.deals[0]})).sort((a,b)=>a.d.t-b.d.t),vals=[lo,hi,...(ask?[ask]:[]),...(last?[last.t]:[]),...M.map(m=>m.d.t)],a=Math.min(...vals),b=Math.max(...vals),pad=(b-a)*.2||1,x=v=>Math.min(94,Math.max(6,(v-a+pad)/(b-a+2*pad)*100));
@@ -68,7 +68,7 @@ function calc(){
   const door=L.street+L.no,atDoor=L.exact===false?[]:E.history(door,{kc,fl,area,npk:flat?npk:0,pa}).map(h=>({...h,door}));
   const sure=!road||!!chosen,H=pre?[]:sure?atDoor:road,id=h=>h.door+'|'+h.unit,picked=H.find(h=>id(h)===unit)||null,one=picked||(H.length===1?H[0]:null),last=one?.deals[0],prior=one&&(picked||sure)?E.recent(one.door,last,{kc,fl}):null;
   const r0=E.estimate({prior,x:L.x,y:L.y,kc,pg,fl:flat?fl:null,tf,age,rm:num('rm'),npk,pre,mez:$('mez').checked,roof:$('roof').checked&&kc>=2,lnd,ppe:pp});
-  const r=pre?r0:withFit(r0,fit,{kc,pg,pp,half:prior!=null,redo:A.redo});fitBox.hidden=pre;fitBox.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fit));fitBox.lastChild.textContent=r.fit?fitNote(fit,r.fit.d,r.fit.mid0,r.fit.a,r.fit.half):'';
+  const r=pre?r0:withFit(r0,fit,{kc,pg,pp,age,half:prior!=null,redo:A.redo});fitBox.hidden=pre;fitBox.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fit));fitBox.lastChild.textContent=r.fit?fitNote(fit,r.fit.d,r.fit.mid0,r.fit.a,r.fit.half):'';
   const ask=num('ask'),sum={fit:!!r.fit,ask,mid:r.mid,lo:r.lo,hi:r.hi,pre,pp,last,maybe:one?[]:H.slice(0,8)};
   $('say').textContent=verdict(sum);
   $('res').innerHTML=priceBar(sum);const pu0=pre?preUnit(L,{pg,fl,tf,area,ask,street:L.street}):unitNote(H,one,last,prior,ask,!!picked||sure);const show=!!pu0&&(pre||!!one);past.innerHTML=show?pu0:'';const pu=show?'':pu0,W=E.route(L),go1=W?.[0];
@@ -281,6 +281,8 @@ function keep(){
   if(at===cur)at=id;cur=id;saveState();render()}
 function look(id){if(!facts||cur!==id)return;if(askc.disabled)return toast('資料還在載入，等一下再按。');startLook(ctx());const H=readH(),h=H.find(x=>x.id===id);if(!h)return;h.lookId??=id;writeH(H);dress(id,h)}
 function adopt(){ // 重新整理後，表格裡的這間如果有紀錄就接上
+  if(cur!=null&&!track&&fit&&E.ready.hist&&seenNow?.mid0&&homeId(seenNow)===cur){const n=seenNow,H=readH(),h=H.find(x=>x.id===cur),m=Math.round(n.mid); // 屋況的算法改過時，列表和地圖上的數字跟著更新
+    if(h&&h.est!==m){Object.assign(h,{est:m,est0:Math.round(n.mid0),lo:Math.round(n.lo),hi:Math.round(n.hi),unit:Math.round(n.um*10)/10});writeH(H)}}
   if(cur!=null||track||!seenNow)return;const id=homeId(seenNow),H=readH(),h=H.find(x=>x.id===id);if(!h)return;
   if(!h.form){h.form=formOf();writeH(H)}if(at==null||at===id)at=id;cur=id;saveState();render()}
 const sameAt=(a,b)=>{const L=[a,b].map(t=>E?.locate(place(t).rest));return a===b||L.every(l=>l&&!l.missing)&&L[0].street===L[1].street&&L.some(l=>l.no==null)}; // 其中一次只有路名也算
@@ -302,7 +304,7 @@ more.id='more';list.id='homes';holder.hidden=true;deck.id='deck';bar0.className=
 const wrap=(k,h,nodes)=>{const t=document.createElement('template');t.innerHTML=fold(k,h,'','');const d=t.content.firstChild;d.querySelector('.fb').append(...nodes);return d};
 const LF=document.querySelector('.L'),info=document.createElement('section'),how=document.querySelector('.how'),two=['same','comps'].map(i=>$(i).closest('section')),fd=wrap('form','這間房子的條件',[...LF.children].slice(1)),wide=matchMedia('(min-width:900px)');
 LF.replaceChildren(fd);info.id='info';info.className='folds';$('ctx').before(info);info.append(wrap('same','同社區的成交',[...two[0].children].slice(1)),wrap('comps','附近屋齡相近的成交',[...two[1].children].slice(1)),$('ctx'));two.forEach(e=>e.remove());
-{const d=how.querySelector('details'),s=d.querySelector('summary');d.className='fold';d.dataset.k='how';s.innerHTML='<span>估價準不準</span><em>'+s.textContent.replace('一半的估價誤差在','一半誤差在')+'</em>';d.querySelector('ul')?.insertAdjacentHTML('beforeend','<li>屋況的加減是粗估，沒有成交資料能驗證。裝潢依不含車位的權狀坪數加，最多一成（<a href="https://uptogo.com.tw/?p=1802902" target="_blank" rel="noopener">參考</a>）；重做依室內坪數，每坪 '+(A.redo||REDO).join(' 到 ')+' 萬（'+(A.redosrc||['https://www.pro360.com.tw/guide/old_house_cost']).map(u=>`<a href="${u}" target="_blank" rel="noopener">參考</a>`).join('、')+'），只扣一半，因為老屋的成交價本來就比較低。</li>');d.open=folds.has('how');info.append(d);how.remove()}
+{const d=how.querySelector('details'),s=d.querySelector('summary');d.className='fold';d.dataset.k='how';s.innerHTML='<span>估價準不準</span><em>'+s.textContent.replace('一半的估價誤差在','一半誤差在')+'</em>';d.querySelector('ul')?.insertAdjacentHTML('beforeend','<li>屋況的加減是粗估，沒有成交資料能驗證。裝潢依不含車位的權狀坪數加，屋齡越新加越多，20 年以上只加一半，最多一成（<a href="https://uptogo.com.tw/?p=1802902" target="_blank" rel="noopener">參考</a>）；重做依室內坪數，每坪 '+(A.redo||REDO).join(' 到 ')+' 萬（'+(A.redosrc||['https://www.pro360.com.tw/guide/old_house_cost']).map(u=>`<a href="${u}" target="_blank" rel="noopener">參考</a>`).join('、')+'），屋齡 10 年內扣八成，20 到 30 年扣一半，40 年以上扣三成，因為越老的房子，附近成交價越已經反映舊屋況。</li>');d.open=folds.has('how');info.append(d);how.remove()}
 let fopen=true;fd.querySelector('summary').onclick=e=>{e.preventDefault();if(!wide.matches){fopen=!fd.open;fd.open=fopen}};
 const formFold=()=>{if(fd.open&&fd.contains(document.activeElement))fopen=true;fd.open=wide.matches||fopen||!facts};wide.onchange=formFold; // 還沒算出來時一定展開，才看得到缺什麼
 out.removeAttribute('aria-live');$('say').setAttribute('aria-live','polite');const askc=document.createElement('button');askc.type='button';askc.id='askc';askc.hidden=askc.disabled=true;askc.textContent='帶去問 Claude';
